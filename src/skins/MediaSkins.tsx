@@ -839,7 +839,7 @@ export function DouyinSkin(p: Props) {
       <Header p={p} />
       {tab !== "我" && (
         <div className="douyin-top">
-          {["同城", "关注", "推荐"].map((t) => (
+          {["关注", "推荐"].map((t) => (
             <button
               className={tab === t ? "selected" : ""}
               key={t}
