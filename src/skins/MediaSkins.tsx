@@ -3,6 +3,7 @@ import { useSkinState } from "../skinState";
 import {
   AtSign,
   Bookmark,
+  Camera,
   Check,
   ChevronLeft,
   Clock,
@@ -24,6 +25,7 @@ import {
   SkipForward,
   Smile,
   ThumbsDown,
+  Trash2,
   User,
   UserPlus,
   Users,
@@ -58,7 +60,7 @@ import {
   useContent,
   type Props,
 } from "./shared";
-/** 图集原声 BGM：进场自动播，滑走自动停；被自动播放拦截时等任意手势恢复 */
+/** 圖集原聲 BGM：進場自動播，滑走自動停；被自動播放攔截時等任意手勢恢復 */
 function PhotoBgm({
   src,
   stage,
@@ -71,7 +73,7 @@ function PhotoBgm({
     const el = ref.current;
     const st = stage.current;
     if (!el || !st || typeof IntersectionObserver === "undefined") return;
-    // 观察器严格按真实视口比例（无 rootMargin）：滑出即停，落定才播。
+    // 觀察器嚴格按真實視口比例（無 rootMargin）：滑出即停，落定才播。
     const io = new IntersectionObserver(
       (entries) => {
         for (const en of entries) {
@@ -83,8 +85,8 @@ function PhotoBgm({
       { threshold: [0, 0.6, 1] },
     );
     io.observe(st);
-    // 自动播放被拦截时，用户在当前图集上的首次手势恢复即可；
-    // requestPlay 内置 active 校验，已滑走的图集不会被唤醒——杜绝"点一下全都在响"。
+    // 自動播放被攔截時，用戶在當前圖集上的首次手勢恢復即可；
+    // requestPlay 內置 active 校驗，已滑走的圖集不會被喚醒——杜絕"點一下全都在響"。
     const resume = () => {
       if (el.paused) void requestPlay(el);
     };
@@ -100,7 +102,7 @@ function PhotoBgm({
   return <audio ref={ref} src={src} loop preload="auto" />;
 }
 
-/** 信息流强制一次手势只翻一个作品（抖音式翻页：触摸 + 滚轮） */
+/** 信息流強制一次手勢只翻一個作品（抖音式翻頁：觸摸 + 滾輪） */
 function useFeedPager(
   ref: RefObject<HTMLDivElement | null>,
   active: boolean,
@@ -148,7 +150,7 @@ function useFeedPager(
       const y = e.touches[0].clientY;
       const dy = startY - y;
       const dx = e.touches[0].clientX - startX;
-      // 横向滑动（图集翻照片）交给原生横滑
+      // 橫向滑動（圖集翻照片）交給原生橫滑
       if (Math.abs(dx) > Math.abs(dy)) return;
       if (Math.abs(dy) > 45) {
         moved = true;
@@ -186,11 +188,11 @@ function useFeedPager(
   }, [ref, active]);
 }
 
-/** 互动数格式化：过万显示 x.x万 */
+/** 互動數格式化：過萬顯示 x.x萬 */
 const fmtCount = (n: number) =>
-  n >= 10000 ? `${(n / 10000).toFixed(1)}万` : `${n}`;
+  n >= 10000 ? `${(n / 10000).toFixed(1)}萬` : `${n}`;
 
-/** 抖音「我」页：资料卡 + 作品九宫格（板块对照真实抖音个人主页） */
+/** 抖音「我」頁：資料卡 + 作品九宮格（板塊對照真實抖音個人主頁） */
 function DouyinMe({
   items,
   onOpen,
@@ -202,9 +204,9 @@ function DouyinMe({
   const shown = sub === "作品" ? items : [];
   const tools = [
     { icon: <MonitorPlay size={22} />, label: "主播中心" },
-    { icon: <ShoppingBag size={22} />, label: "我的订单" },
-    { icon: <Clock size={22} />, label: "观看历史" },
-    { icon: <Wallet size={22} />, label: "我的钱包" },
+    { icon: <ShoppingBag size={22} />, label: "我的訂單" },
+    { icon: <Clock size={22} />, label: "觀看歷史" },
+    { icon: <Wallet size={22} />, label: "我的錢包" },
     { icon: <LayoutGrid size={22} />, label: "全部功能" },
   ];
   return (
@@ -229,32 +231,32 @@ function DouyinMe({
         <img
           className="dy-me-avatar"
           src="/images/douyin/avatar-cln.jpg"
-          alt="陈立农"
+          alt="陳立農"
         />
         <div className="dy-me-names">
-          <h2>陈立农</h2>
-          <small>抖音号：123822946</small>
+          <h2>陳立農</h2>
+          <small>抖音號：123822946</small>
         </div>
       </div>
       <div className="dy-me-panel">
         <div className="dy-me-stats">
           <div>
-            <b>8826.6万</b>
-            <span>获赞</span>
+            <b>8826.6萬</b>
+            <span>獲贊</span>
           </div>
           <div>
             <b>5</b>
-            <span>关注</span>
+            <span>關注</span>
           </div>
           <div>
-            <b>469.3万</b>
-            <span>粉丝</span>
+            <b>469.3萬</b>
+            <span>粉絲</span>
           </div>
           <button className="dy-me-edit" type="button">
-            编辑主页
+            編輯主頁
           </button>
         </div>
-        <p className="dy-me-bio">传奇星娱乐艺人 歌手演员</p>
+        <p className="dy-me-bio">傳奇星娛樂藝人 歌手演員</p>
         <div className="dy-me-tools">
           {tools.map((t) => (
             <div key={t.label}>
@@ -265,7 +267,7 @@ function DouyinMe({
         </div>
       </div>
       <div className="dy-me-tabs">
-        {["作品", "日常", "收藏", "喜欢"].map((t) => (
+        {["作品", "日常", "收藏", "喜歡"].map((t) => (
           <button
             key={t}
             className={sub === t ? "selected" : ""}
@@ -285,7 +287,7 @@ function DouyinMe({
           >
             <img src={meta(i, "videoCover")} alt="" loading="lazy" />
             {meta(i, "pinned") === "1" && (
-              <span className="dy-me-pin">置顶</span>
+              <span className="dy-me-pin">置頂</span>
             )}
             <span className="dy-me-plays">
               <Play size={11} />
@@ -328,11 +330,11 @@ function TrackPlayer({  item,
   );
 }
 export function SpotifySkin(p: Props) {
-  const { tab, setTab, q, setQ, items } = useContent(p, "首页");
+  const { tab, setTab, q, setQ, items } = useContent(p, "首頁");
   const [playlist, setPlaylist] = useState(""),
     [track, setTrack] = useTrack(p, items);
   const list = playlist
-    ? items.filter((i) => (i.folder || "我的音乐") === playlist)
+    ? items.filter((i) => (i.folder || "我的音樂") === playlist)
     : items;
   return (
     <div className="catalog-skin spotify-ui">
@@ -341,23 +343,23 @@ export function SpotifySkin(p: Props) {
         <div className="spotify-heading">
           <Avatar name={p.owner ?? "我"} />
           <button
-            className={tab === "首页" ? "selected" : ""}
-            onClick={() => setTab("首页")}
+            className={tab === "首頁" ? "selected" : ""}
+            onClick={() => setTab("首頁")}
           >
-            音乐
+            音樂
           </button>
           <button
-            className={tab === "音乐库" ? "selected" : ""}
-            onClick={() => setTab("音乐库")}
+            className={tab === "音樂庫" ? "selected" : ""}
+            onClick={() => setTab("音樂庫")}
           >
-            音乐库
+            音樂庫
           </button>
         </div>
         {tab === "搜索" && <SearchBox value={q} set={setQ} />}
-        <h1>{playlist || (tab === "音乐库" ? "音乐库" : "为你收藏")}</h1>
+        <h1>{playlist || (tab === "音樂庫" ? "音樂庫" : "為你收藏")}</h1>
         {!playlist && (
           <div className="spotify-playlists">
-            {groupItems(items, "我的音乐").map((g) => (
+            {groupItems(items, "我的音樂").map((g) => (
               <button key={g} onClick={() => setPlaylist(g)}>
                 <Music size={29} />
                 <strong>{g}</strong>
@@ -367,7 +369,7 @@ export function SpotifySkin(p: Props) {
         )}
         {playlist && (
           <button className="playlist-back" onClick={() => setPlaylist("")}>
-            返回全部音乐
+            返回全部音樂
           </button>
         )}
         <div className="spotify-tracks">
@@ -405,7 +407,7 @@ export function SpotifySkin(p: Props) {
         />
       )}
       <Tabs
-        tabs={["首页", "搜索", "音乐库"]}
+        tabs={["首頁", "搜索", "音樂庫"]}
         value={tab}
         set={(t) => {
           setTab(t);
@@ -417,25 +419,25 @@ export function SpotifySkin(p: Props) {
   );
 }
 export function NeteaseSkin(p: Props) {
-  const { tab, setTab, q, setQ, items } = useContent(p, "发现");
+  const { tab, setTab, q, setQ, items } = useContent(p, "發現");
   const [folder, setFolder] = useState(""),
     [track, setTrack] = useTrack(p, items);
   const list = folder
-    ? items.filter((i) => (i.folder || "我的歌单") === folder)
+    ? items.filter((i) => (i.folder || "我的歌單") === folder)
     : items;
   return (
     <div className="catalog-skin netease-ui">
       <Header p={p} />
       <div className="catalog-scroll">
         <SearchBox value={q} set={setQ} />
-        {tab === "发现" ? (
+        {tab === "發現" ? (
           <>
             <div className="netease-feature">
               <Music size={44} />
-              <h2>推荐歌单</h2>
+              <h2>推薦歌單</h2>
             </div>
             <div className="netease-shelves">
-              {groupItems(items, "我的歌单").map((g) => (
+              {groupItems(items, "我的歌單").map((g) => (
                 <button
                   key={g}
                   onClick={() => {
@@ -453,9 +455,9 @@ export function NeteaseSkin(p: Props) {
           <>
             <div className="netease-profile">
               <Avatar name={p.owner ?? "我"} />
-              <h2>{p.owner ?? "我的音乐"}</h2>
+              <h2>{p.owner ?? "我的音樂"}</h2>
             </div>
-            <h3>{folder || "我的歌单"}</h3>
+            <h3>{folder || "我的歌單"}</h3>
           </>
         )}
         {list.map((i, n) => (
@@ -474,7 +476,7 @@ export function NeteaseSkin(p: Props) {
               </div>
             </button>
             <button
-              aria-label={`歌曲详情${i.title}`}
+              aria-label={`歌曲詳情${i.title}`}
               onClick={() => p.onItem(i)}
             >
               <MessageCircle size={18} />
@@ -497,7 +499,7 @@ export function NeteaseSkin(p: Props) {
         />
       )}
       <Tabs
-        tabs={["发现", "我的"]}
+        tabs={["發現", "我的"]}
         value={tab}
         set={(t) => {
           setTab(t);
@@ -509,13 +511,13 @@ export function NeteaseSkin(p: Props) {
   );
 }
 export function YouTubeSkin(p: Props) {
-  const { tab, setTab, q, setQ, items } = useContent(p, "首页");
+  const { tab, setTab, q, setQ, items } = useContent(p, "首頁");
   const [category, setCategory] = useState("全部");
   const list = items.filter((i) =>
     tab === "Shorts"
       ? i.folder === "Shorts"
-      : tab === "订阅"
-        ? i.folder === "订阅"
+      : tab === "訂閱"
+        ? i.folder === "訂閱"
         : tab === "播放列表"
           ? i.favorite || i.folder === "播放列表"
           : category === "全部" || i.folder === category,
@@ -525,7 +527,7 @@ export function YouTubeSkin(p: Props) {
       <Header p={p} />
       <SearchBox value={q} set={setQ} />
       <div className="youtube-chips">
-        {["全部", ...groupItems(items).filter((g) => g !== "未分类")].map(
+        {["全部", ...groupItems(items).filter((g) => g !== "未分類")].map(
           (g) => (
             <button
               className={category === g ? "selected" : ""}
@@ -560,7 +562,7 @@ export function YouTubeSkin(p: Props) {
         <Empty items={list} />
       </div>
       <Tabs
-        tabs={["首页", "Shorts", "订阅", "播放列表"]}
+        tabs={["首頁", "Shorts", "訂閱", "播放列表"]}
         value={tab}
         set={setTab}
         icons={[<Home />, <Video />, <Users />, <User />]}
@@ -569,14 +571,14 @@ export function YouTubeSkin(p: Props) {
   );
 }
 export function BilibiliSkin(p: Props) {
-  const { tab, setTab, q, setQ, items } = useContent(p, "首页");
-  const [category, setCategory] = useState("推荐");
+  const { tab, setTab, q, setQ, items } = useContent(p, "首頁");
+  const [category, setCategory] = useState("推薦");
   const list =
-    tab === "历史"
-      ? items.filter((i) => i.folder === "历史")
-      : tab === "动态"
-        ? items.filter((i) => i.folder === "动态")
-        : category === "推荐"
+    tab === "歷史"
+      ? items.filter((i) => i.folder === "歷史")
+      : tab === "動態"
+        ? items.filter((i) => i.folder === "動態")
+        : category === "推薦"
           ? items
           : items.filter((i) => i.folder === category);
   return (
@@ -587,7 +589,7 @@ export function BilibiliSkin(p: Props) {
         <SearchBox value={q} set={setQ} />
       </div>
       <div className="bili-categories">
-        {["推荐", "动画", "音乐", "生活"].map((c) => (
+        {["推薦", "動畫", "音樂", "生活"].map((c) => (
           <button
             key={c}
             className={category === c ? "selected" : ""}
@@ -617,7 +619,7 @@ export function BilibiliSkin(p: Props) {
         <Empty items={list} />
       </div>
       <Tabs
-        tabs={["首页", "动态", "历史"]}
+        tabs={["首頁", "動態", "歷史"]}
         value={tab}
         set={setTab}
         icons={[<Home />, <MessageCircle />, <User />]}
@@ -634,12 +636,12 @@ function VerticalVideo({
   p: Props;
   item: Item;
   onComments?: (item: Item) => void;
-  /** 自己主页的作品不显示关注加号 */
+  /** 自己主頁的作品不顯示關注加號 */
   hideFollow?: boolean;
 }) {
   const [liked, setLiked] = useSkinState<boolean>(p, `liked-${item.id}`, false),
     [saved, setSaved] = useSkinState<boolean>(p, `saved-${item.id}`, false);
-  // 图集（抖音图文帖）：全屏照片 + 左右滑动 + 圆点指示，双击同样可点赞
+  // 圖集（抖音圖文帖）：全屏照片 + 左右滑動 + 圓點指示，雙擊同樣可點讚
   const [dot, setDot] = useState(0);
   const [burst, setBurst] = useState<{ x: number; y: number } | null>(null);
   const tapRef = useRef<{ t: number } | null>(null);
@@ -652,19 +654,19 @@ function VerticalVideo({
     [],
   );
   const fmt = (n: number) =>
-    n >= 10000 ? `${(n / 10000).toFixed(1)}万` : `${n}`;
+    n >= 10000 ? `${(n / 10000).toFixed(1)}萬` : `${n}`;
   const cCount = Number(meta(item, "commentsCount")) || item.comments.length;
   const sCount = Number(meta(item, "sharesCount"));
   const fCount = Number(meta(item, "collectCount"));
-  // 发布日期：存的是 yy-mm-dd HH:MM，显示成 20yy-mm-dd
+  // 發布日期：存的是 yy-mm-dd HH:MM，顯示成 20yy-mm-dd
   const rawPub = meta(item, "publishedAt");
   const pub = rawPub ? `20${rawPub.slice(0, 8)}` : "";
-  // 竖屏流视频：HLS 循环自动播放，滑走即停（PausingVideo 的可视区检测）
+  // 豎屏流視頻：HLS 循環自動播放，滑走即停（PausingVideo 的可視區檢測）
   const vSrc = safeMedia(item.meta?.video ?? "");
   const vCover = safeMedia(item.meta?.videoCover ?? "");
   const photos: string[] = vSrc ? [] : item.mediaList;
   const musicSrc = safeMedia(item.meta?.audio ?? "");
-  /** 图集双击点赞（与视频一致的 320ms 判定窗口） */
+  /** 圖集雙擊點讚（與視頻一致的 320ms 判定窗口） */
   const onPhotoTap = (e: ReactPointerEvent<HTMLDivElement>) => {
     const now = Date.now();
     const prev = tapRef.current;
@@ -693,7 +695,7 @@ function VerticalVideo({
           controls={false}
           preload="metadata"
           poster={vCover || undefined}
-          // 抖音交互：单击暂停/继续，双击点赞（红心）
+          // 抖音交互：單擊暫停/繼續，雙擊點讚（紅心）
           tapToggle
           onDoubleTap={() => setLiked(true)}
         />
@@ -713,7 +715,7 @@ function VerticalVideo({
           {photos.length > 1 && (
             <>
               <span className="dy-photo-hint" aria-hidden="true">
-                左右滑动查看照片
+                左右滑動查看照片
               </span>
               <div className="dy-photo-dots" aria-hidden="true">
                 {photos.map((_, i) => (
@@ -749,7 +751,7 @@ function VerticalVideo({
         </svg>
       </span>
       <div className="vertical-actions">
-        {/* 头像无任何交互；下方红色加号为关注按钮样式（对照真实抖音） */}
+        {/* 頭像無任何交互；下方紅色加號為關注按鈕樣式（對照真實抖音） */}
         <button aria-label={`作者${item.sender}`}>
           <Avatar name={item.sender} src={item.avatar} />
           {!hideFollow && (
@@ -767,14 +769,14 @@ function VerticalVideo({
           )}
         </button>
         <button
-          aria-label={`喜欢${item.title}`}
+          aria-label={`喜歡${item.title}`}
           onClick={() => setLiked(!liked)}
         >
           <Heart size={29} fill={liked ? "#f44368" : "white"} />
           <small>{fmt(item.likes + (liked ? 1 : 0))}</small>
         </button>
         <button
-          aria-label={`评论${item.title}`}
+          aria-label={`評論${item.title}`}
           onClick={() =>
             onComments ? onComments(item) : p.onItem(item)
           }
@@ -806,25 +808,152 @@ function VerticalVideo({
     </article>
   );
 }
+/** 抖音搜索頁（對照真實抖音：搜索框 + 歷史搜索 + 猜你想看 + 視頻卡片瀑布流） */
+function DouyinSearch({
+  items,
+  onClose,
+  onOpen,
+}: {
+  items: Item[];
+  onClose: () => void;
+  onOpen: (item: Item) => void;
+}) {
+  // 歷史搜索記錄（用戶指定：保留繁體原文）
+  const history = [
+    "釣魚穿什麼比較不會曬黑",
+    "海嗣貓",
+    "露營裝備",
+    "王彥霖",
+    "微縮造景",
+    "野生動物",
+  ];
+  const [query, setQuery] = useState("");
+  const [expanded, setExpanded] = useState(false);
+  const [cleared, setCleared] = useState(false);
+  const [sub, setSub] = useState("猜你想看");
+  const shownHistory = cleared ? [] : expanded ? history : history.slice(0, 6);
+  // 用現有作品封面做瀑布流卡片（跳過無封面的圖集）
+  const cards = items.filter((i) => safeMedia(meta(i, "videoCover")));
+  return (
+    <div className="dy-search-page">
+      <div className="dy-search-head">
+        <button aria-label="返回" onClick={onClose}>
+          <ChevronLeft size={24} />
+        </button>
+        <label className="dy-search-box">
+          <input
+            aria-label="搜索"
+            placeholder="搜索"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {query && (
+            <button
+              className="dy-search-clear"
+              aria-label="清空"
+              onClick={() => setQuery("")}
+              type="button"
+            >
+              <X size={15} />
+            </button>
+          )}
+          <button className="dy-search-cam" aria-label="相機" type="button">
+            <Camera size={19} />
+          </button>
+        </label>
+        <button className="dy-search-go" type="button">
+          搜索
+        </button>
+      </div>
+      <div className="dy-search-body">
+        {shownHistory.length > 0 && (
+          <div className="dy-search-section">
+            <div className="dy-search-section-head">
+              <span>歷史搜索</span>
+              <div className="dy-search-history-tools">
+                <button onClick={() => setExpanded((v) => !v)}>
+                  {expanded ? "收起" : "展開更多歷史"}
+                  <ChevronLeft
+                    size={13}
+                    style={{ transform: expanded ? "rotate(90deg)" : "rotate(-90deg)" }}
+                  />
+                </button>
+                <button
+                  aria-label="刪除歷史"
+                  onClick={() => setCleared(true)}
+                >
+                  <Trash2 size={15} />
+                </button>
+              </div>
+            </div>
+            <div className="dy-search-history-grid">
+              {shownHistory.map((h) => (
+                <button key={h} onClick={() => setQuery(h)}>
+                  {h}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <div className="dy-search-tabs">
+          {["猜你想看", "抖音熱榜", "直播榜", "團購榜"].map((t) => (
+            <button
+              key={t}
+              className={sub === t ? "selected" : ""}
+              onClick={() => setSub(t)}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+        <div className="dy-search-grid">
+          {cards.map((i) => {
+            const cover = safeMedia(meta(i, "videoCover"));
+            const likes = Number(i.likes) || 0;
+            return (
+              <button
+                className="dy-search-card"
+                key={i.id}
+                onClick={() => onOpen(i)}
+              >
+                <div className="dy-search-card-cover">
+                  <img src={cover} alt="" />
+                  {meta(i, "video") && <Play size={18} fill="#fff" />}
+                </div>
+                <p>{i.body || i.title}</p>
+                <small>
+                  <Heart size={12} /> {fmtCount(likes)}
+                </small>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function DouyinSkin(p: Props) {
-  const { tab, setTab, items } = useContent(p, "推荐");
+  const { tab, setTab, items } = useContent(p, "推薦");
   const [cmItem, setCmItem] = useState<Item | null>(null);
   const [openIdx, setOpenIdx] = useState<number | null>(null);
+  const [showSearch, setShowSearch] = useState(false);
+  const [searchItem, setSearchItem] = useState<Item | null>(null);
   const feedRef = useRef<HTMLDivElement | null>(null);
   const playerRef = useRef<HTMLDivElement | null>(null);
   useFeedPager(feedRef, tab !== "我");
   useFeedPager(playerRef, openIdx !== null);
-  // 「我的作品」只在个人主页展示，不进推荐/关注信息流
+  // 「我的作品」只在個人主頁展示，不進推薦/關注信息流
   const list = (
-    tab === "推荐" ? items : items.filter((i) => i.folder === tab)
+    tab === "推薦" ? items : items.filter((i) => i.folder === tab)
   ).filter((i) => i.folder !== "我的作品");
   const myItems = items.filter((i) => i.folder === "我的作品");
-  // 个人主页顺序：置顶在前
+  // 個人主頁順序：置頂在前
   const ordered = [
     ...myItems.filter((i) => meta(i, "pinned") === "1"),
     ...myItems.filter((i) => meta(i, "pinned") !== "1"),
   ];
-  // 点开作品后定位到对应位置，之后可上下滑连续刷
+  // 點開作品後定位到對應位置，之後可上下滑連續刷
   useEffect(() => {
     if (openIdx === null) return;
     const el = playerRef.current;
@@ -839,7 +968,7 @@ export function DouyinSkin(p: Props) {
       <Header p={p} />
       {tab !== "我" && (
         <div className="douyin-top">
-          {["关注", "推荐"].map((t) => (
+          {["關注", "推薦"].map((t) => (
             <button
               className={tab === t ? "selected" : ""}
               key={t}
@@ -848,6 +977,13 @@ export function DouyinSkin(p: Props) {
               {t}
             </button>
           ))}
+          <button
+            className="dy-top-search"
+            aria-label="搜索"
+            onClick={() => setShowSearch(true)}
+          >
+            <Search size={20} />
+          </button>
         </div>
       )}
       {tab === "我" ? (
@@ -869,7 +1005,7 @@ export function DouyinSkin(p: Props) {
         <div className="dy-me-player">
           <button
             className="dy-me-back"
-            aria-label="返回主页"
+            aria-label="返回主頁"
             onClick={() => setOpenIdx(null)}
           >
             <ChevronLeft size={28} />
@@ -896,8 +1032,30 @@ export function DouyinSkin(p: Props) {
       {cmItem && (
         <DouyinComments item={cmItem} onClose={() => setCmItem(null)} />
       )}
+      {showSearch && (
+        <DouyinSearch
+          items={items}
+          onClose={() => setShowSearch(false)}
+          onOpen={(i) => {
+            setShowSearch(false);
+            setSearchItem(i);
+          }}
+        />
+      )}
+      {searchItem && (
+        <div className="dy-me-player">
+          <button
+            className="dy-me-back"
+            aria-label="返回搜索"
+            onClick={() => setSearchItem(null)}
+          >
+            <ChevronLeft size={28} />
+          </button>
+          <VerticalVideo p={p} item={searchItem} onComments={setCmItem} />
+        </div>
+      )}
       <Tabs
-        tabs={["推荐", "关注", "我"]}
+        tabs={["推薦", "關注", "我"]}
         value={tab}
         set={setTab}
         icons={[<Home />, <Users />, <User />]}
@@ -905,7 +1063,7 @@ export function DouyinSkin(p: Props) {
     </div>
   );
 }
-/** 抖音评论区：白色抽屉直接覆盖在仍在播放的信息流视频下方（视频不中断） */
+/** 抖音評論區：白色抽屜直接覆蓋在仍在播放的信息流視頻下方（視頻不中斷） */
 function DouyinComments({
   item,
   onClose,
@@ -917,10 +1075,10 @@ function DouyinComments({
   const hotWord =
     (item.body.match(/#([\u4e00-\u9fa5\w]+)/)?.[1] as string | undefined) ??
     item.sender;
-  const fallbackTimes = ["刚刚", "2分钟前", "15分钟前", "1小时前", "昨天", "2天前"];
+  const fallbackTimes = ["剛剛", "2分鐘前", "15分鐘前", "1小時前", "昨天", "2天前"];
   return (
     <div className="dy-comments">
-      {/* 评论以上区域：点击任意位置收起评论（视频不受影响） */}
+      {/* 評論以上區域：點擊任意位置收起評論（視頻不受影響） */}
       <div className="dy-comments-stage" onClick={onClose}>
         <button className="dy-cm-search-btn" aria-label="搜索">
           <Search size={24} />
@@ -932,21 +1090,21 @@ function DouyinComments({
             大家都在搜：<b>{hotWord}</b>
             <i>🔍</i>
           </span>
-          <button aria-label="展开搜索">
+          <button aria-label="展開搜索">
             <Maximize2 size={16} />
           </button>
-          <button className="dy-cm-close" aria-label="关闭评论" onClick={onClose}>
+          <button className="dy-cm-close" aria-label="關閉評論" onClick={onClose}>
             <X size={17} />
           </button>
         </div>
         <div className="dy-cm-tabs">
-          <b>评论 {cCount}</b>
+          <b>評論 {cCount}</b>
           <span>AI 解析</span>
         </div>
         <div className="dy-cm-list">
           {item.comments.map((c, i) => {
             const sep = c.indexOf("：");
-            const name = sep > 0 ? c.slice(0, sep) : `用户${i + 1}`;
+            const name = sep > 0 ? c.slice(0, sep) : `用戶${i + 1}`;
             const text = sep > 0 ? c.slice(sep + 1) : c;
             const m = item.commentMeta[i];
             const time = m?.time || fallbackTimes[i % fallbackTimes.length];
@@ -966,18 +1124,18 @@ function DouyinComments({
                     <time>
                       {time} · {prov}
                     </time>
-                    <i>回复</i>
+                    <i>回復</i>
                     <button className="dy-cm-replies">
-                      —— 展开{replies}条回复 <span>⌄</span>
+                      —— 展開{replies}條回復 <span>⌄</span>
                     </button>
                   </div>
                 </div>
                 <div className="dy-cm-acts">
-                  <button aria-label={`赞评论${i}`}>
+                  <button aria-label={`贊評論${i}`}>
                     <Heart size={17} />
                     <small>{m?.likes ?? (i + 1) * 3}</small>
                   </button>
-                  <button aria-label={`踩评论${i}`}>
+                  <button aria-label={`踩評論${i}`}>
                     <ThumbsDown size={15} />
                   </button>
                 </div>
@@ -987,7 +1145,7 @@ function DouyinComments({
           <div className="dy-cm-end">- THE END -</div>
         </div>
         <div className="dy-cm-input">
-          <span>有什么想法，展开说说</span>
+          <span>有什麼想法，展開說說</span>
           <ImageIcon size={18} />
           <AtSign size={18} />
           <Smile size={18} />
@@ -1004,8 +1162,8 @@ export function TikTokSkin(p: Props) {
     tab === "For You"
       ? items
       : tab === "Following"
-        ? items.filter((i) => i.folder === "关注" || i.folder === "Following")
-        : items.filter((i) => i.folder === "个人主页");
+        ? items.filter((i) => i.folder === "關注" || i.folder === "Following")
+        : items.filter((i) => i.folder === "個人主頁");
   return (
     <div className="catalog-skin tiktok-ui">
       <Header p={p} />
@@ -1039,10 +1197,10 @@ export function TikTokSkin(p: Props) {
   );
 }
 export function NetflixSkin(p: Props) {
-  const { tab, setTab, q, setQ, items } = useContent(p, "首页");
+  const { tab, setTab, q, setQ, items } = useContent(p, "首頁");
   const [saved, setSaved] = useSkinState<string[]>(p, "saved", []);
   const list =
-    tab === "我的片单"
+    tab === "我的片單"
       ? items.filter((i) => i.favorite || saved.includes(i.id))
       : items;
   const featured = list[0];
@@ -1051,7 +1209,7 @@ export function NetflixSkin(p: Props) {
       <Header p={p} />
       <div className="catalog-scroll">
         <SearchBox value={q} set={setQ} />
-        {featured && tab === "首页" && (
+        {featured && tab === "首頁" && (
           <div className="netflix-feature">
             <Media item={featured} />
             <div>
@@ -1062,7 +1220,7 @@ export function NetflixSkin(p: Props) {
               </small>
               <button onClick={() => p.onItem(featured)}>
                 <Play size={16} />
-                播放 / 详情
+                播放 / 詳情
               </button>
               <button
                 onClick={() =>
@@ -1078,7 +1236,7 @@ export function NetflixSkin(p: Props) {
                 ) : (
                   <Plus size={16} />
                 )}
-                我的片单
+                我的片單
               </button>
             </div>
           </div>
@@ -1101,7 +1259,7 @@ export function NetflixSkin(p: Props) {
         <Empty items={list} />
       </div>
       <Tabs
-        tabs={["首页", "我的片单"]}
+        tabs={["首頁", "我的片單"]}
         value={tab}
         set={setTab}
         icons={[<Home />, <Bookmark />]}

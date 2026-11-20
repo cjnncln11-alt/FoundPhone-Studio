@@ -55,9 +55,9 @@ import { ImageViewer } from "./ImageViewer";
 import type { Item, UiValue } from "../schema";
 import "./social-details.css";
 export const socialDetailApps = new Set(["twitter", "weibo"]);
-// 评论补充信息：真实评论的赞数 / 时间 / 属地 / 配图
+// 評論補充信息：真實評論的贊數 / 時間 / 屬地 / 配圖
 type CommentMeta = NonNullable<Item["commentMeta"]>[number];
-// 评论正文里的 @ 昵称高亮成蓝色链接
+// 評論正文裡的 @ 暱稱高亮成藍色連結
 const AT_RE = /(@[\u4e00-\u9fa5A-Za-z0-9_\-·]+)/g;
 const renderBody = (body: string) =>
   body.split(AT_RE).map((seg, i) =>
@@ -69,37 +69,37 @@ const renderBody = (body: string) =>
       seg
     ),
   );
-// 评论配图：支持 data: / http(s) / 站点相对路径（public 目录）
+// 評論配圖：支持 data: / http(s) / 站點相對路徑（public 目錄）
 const commentPicSrc = (src: string) =>
   /^(data:|https?:)/.test(src) ? src : import.meta.env.BASE_URL + src;
 const count = (n: number) =>
-  n >= 10000 ? (n / 10000).toFixed(1).replace(/\.0$/, "") + "万" : String(n);
+  n >= 10000 ? (n / 10000).toFixed(1).replace(/\.0$/, "") + "萬" : String(n);
 const commentProvinces = [
   "北京",
   "上海",
-  "广东",
-  "江苏",
+  "廣東",
+  "江蘇",
   "浙江",
   "四川",
   "湖南",
   "湖北",
-  "山东",
+  "山東",
   "河南",
   "福建",
-  "陕西",
-  "重庆",
-  "辽宁",
-  "云南",
-  "广西",
+  "陝西",
+  "重慶",
+  "遼寧",
+  "雲南",
+  "廣西",
   "安徽",
   "河北",
   "江西",
-  "贵州",
+  "貴州",
   "山西",
   "吉林",
-  "黑龙江",
-  "内蒙古",
-  "甘肃",
+  "黑龍江",
+  "內蒙古",
+  "甘肅",
   "海南",
 ];
 const hashStr = (s: string) => {
@@ -127,7 +127,7 @@ export function SocialDetail(p: {
       false,
     ),
     [extra, setExtra] = useSkinState<string[]>(p, "replies-" + item.id, []);
-  const [tab, setTab] = useState("评论"),
+  const [tab, setTab] = useState("評論"),
     [draft, setDraft] = useState(""),
     [target, setTarget] = useState(""),
     [menu, setMenu] = useState(false),
@@ -136,7 +136,7 @@ export function SocialDetail(p: {
     [viewer, setViewer] = useState<number | null>(null),
     [commentMenu, setCommentMenu] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  // 赞数与新增评论由全局模块维护，离开微博也会继续增长
+  // 贊數與新增評論由全局模塊維護，離開微博也會繼續增長
   const [, forceRender] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
     ensureFiveDigitLikes();
@@ -147,9 +147,9 @@ export function SocialDetail(p: {
     : item.media
       ? [item.media]
       : [];
-  // 仅粉丝可见：详情页顶部的灰色提示条
+  // 僅粉絲可見：詳情頁頂部的灰色提示條
   const fansOnly = meta(item, "fansOnly") === "true";
-  // 大家都在搜：详情页正文下方的搜索胶囊
+  // 大家都在搜：詳情頁正文下方的搜索膠囊
   const searchTags: string[] = (() => {
     try {
       const v = JSON.parse(meta(item, "searchTags", "[]"));
@@ -168,8 +168,8 @@ export function SocialDetail(p: {
     .map((c, i) => ({ c, i }))
     .filter(({ c }) => isNestedReply(c))
     .map(({ c, i }) => ({ ...parseNestedReply(c), i }));
-  // 粉丝评论中"回复 @某人："开头的也归入楼中楼
-  const fanReplyRe = /^回复\s*@(.+?)[：:]/;
+  // 粉絲評論中"回復 @某人："開頭的也歸入樓中樓
+  const fanReplyRe = /^回復\s*@(.+?)[：:]/;
   const fanReplyTarget = (c: string) => {
     const split = c.search(/[：:]/),
       hasName = split > 0 && split < 24,
@@ -183,7 +183,7 @@ export function SocialDetail(p: {
     const split = c.search(/[：:]/),
       hasName = split > 0 && split < 24;
     return {
-      name: hasName ? c.slice(0, split) : "用户",
+      name: hasName ? c.slice(0, split) : "用戶",
       body: hasName ? c.slice(split + 1) : c,
     };
   };
@@ -205,7 +205,7 @@ export function SocialDetail(p: {
     fanIndex: -1,
     raw: "",
   };
-  // 自己发布的评论始终置顶，最新的排第一条
+  // 自己發布的評論始終置頂，最新的排第一條
   const ownerRows: RowData[] = extra
     .filter((c) => !isNestedReply(c))
     .slice()
@@ -214,7 +214,7 @@ export function SocialDetail(p: {
       const { name, body } = parseTopText(c);
       return { ...emptyRow, key: "ow" + i, name, body, owner: true, raw: c };
     });
-  // 静态粉丝评论：赞数按它在原始评论列表中的固定序号计算，不被新增评论挤动
+  // 靜態粉絲評論：贊數按它在原始評論列表中的固定序號計算，不被新增評論擠動
   const fanRows: RowData[] = item.comments
     .map((c, i) => ({ c, i }))
     .filter(({ c }) => !fanReplyTarget(c))
@@ -222,7 +222,7 @@ export function SocialDetail(p: {
       const { name, body } = parseTopText(c);
       return { ...emptyRow, key: "fn" + i, name, body, fanIndex: i, raw: c };
     });
-  // 运行时新增的粉丝评论（弹窗同步进来的）：排在后面，赞数从 0 开始
+  // 運行時新增的粉絲評論（彈窗同步進來的）：排在後面，贊數從 0 開始
   const runtimeRows: RowData[] = [...(runtimeCommentStore[item.id] ?? [])]
     .slice()
     .reverse()
@@ -240,10 +240,10 @@ export function SocialDetail(p: {
     ...runtimeRows,
   ];
   const ownerBadge = p.owner ? <NameBadges /> : null;
-  // 评论元信息：时间（六成跟随博文发布时间，其余随机）、随机 IP 属地、随机赞数
+  // 評論元信息：時間（六成跟隨博文發布時間，其餘隨機）、隨機 IP 屬地、隨機贊數
   const postProvince =
-    (meta(item, "location", "") || "中国台湾").replace(/^发布于/, "") ||
-    "中国台湾";
+    (meta(item, "location", "") || "中國臺灣").replace(/^發布於/, "") ||
+    "中國臺灣";
   const postClock = item.time.match(
     /(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})/,
   );
@@ -277,12 +277,12 @@ export function SocialDetail(p: {
     };
   };
   const commentLikes = (index: number | string, seed: string) => {
-    // 运行中新增的粉丝评论：赞数从 0 开始
+    // 運行中新增的粉絲評論：贊數從 0 開始
     if (typeof index === "string" && index.startsWith("rc")) return 0;
     const h = hashStr("like|" + item.id + "|" + seed);
     if (typeof index !== "number") return 1 + (h % 60);
     if (index < 5) return 1200 + (h % 8600);
-    // 前排之后缓慢递减，保证 40 条评论也有像样的赞数
+    // 前排之後緩慢遞減，保證 40 條評論也有像樣的贊數
     const base = 900 * Math.pow(0.9, index - 5);
     return Math.max(1, Math.round(base * (0.75 + (h % 50) / 100)));
   };
@@ -291,7 +291,7 @@ export function SocialDetail(p: {
     setCommentMenu(null);
   };
   const removeOwnerTop = (idx: number) => {
-    const ownerName = p.owner || "机主";
+    const ownerName = p.owner || "機主";
     const target = extra[idx] || "";
     const split = target.search(/[：:]/),
       body = split > 0 ? target.slice(split + 1) : "";
@@ -346,7 +346,7 @@ export function SocialDetail(p: {
         {isOwner ? (
           <Avatar name={name} src={p.ownerAvatar} />
         ) : hot?.avatar ? (
-          // 应援头像：粉丝团统一的单字粉底图
+          // 應援頭像：粉絲團統一的單字粉底圖
           <span className="catalog-avatar round fan-avatar">
             <img src={commentPicSrc(hot.avatar)} alt="" />
           </span>
@@ -374,21 +374,21 @@ export function SocialDetail(p: {
           )}
           <div className="comment-meta-row">
             <span className="comment-meta-info">
-              {metaTime} 来自 {metaProvince}
+              {metaTime} 來自 {metaProvince}
             </span>
             <span className="comment-meta-divider" />
             <div className="post-comment-actions">
               <button
-                aria-label={"转发" + name}
+                aria-label={"轉發" + name}
                 onClick={() => setTarget(name)}
               >
                 <Repeat2 size={15} />
               </button>
-              <button aria-label={"回复" + name} onClick={() => setTarget(name)}>
+              <button aria-label={"回復" + name} onClick={() => setTarget(name)}>
                 <MessageCircle size={15} />
               </button>
               <button
-                aria-label={"喜欢回复" + index}
+                aria-label={"喜歡回復" + index}
                 onClick={(e) => {
                   e.currentTarget.classList.toggle("liked");
                 }}
@@ -419,7 +419,7 @@ export function SocialDetail(p: {
           )}
           {onDelete && commentMenu === menuKey && (
             <div className="comment-delete-menu">
-              <button onClick={onDelete}>删除</button>
+              <button onClick={onDelete}>刪除</button>
             </div>
           )}
         </div>
@@ -427,12 +427,12 @@ export function SocialDetail(p: {
       {!nested &&
         showNested !== false &&
         depth === 0 &&
-        tab !== "转发" &&
+        tab !== "轉發" &&
         nestedReplies
           .filter((r) => r.to === name)
           .map((r) =>
             commentRow(
-              p.owner || "机主",
+              p.owner || "機主",
               r.text,
               true,
               "n" + articleKey + "-" + r.i,
@@ -446,14 +446,14 @@ export function SocialDetail(p: {
           )}
       {showNested !== false &&
         (depth ?? 0) < 2 &&
-        tab !== "转发" &&
+        tab !== "轉發" &&
         fanNestedReplies
           .map((e, i) => ({ e, i }))
           .filter(({ e }) => e.to === name)
           .map(({ e, i }) => {
             const split = e.c.search(/[：:]/),
               hasName = split > 0 && split < 24,
-              fName = hasName ? e.c.slice(0, split) : "用户",
+              fName = hasName ? e.c.slice(0, split) : "用戶",
               fBody = hasName ? e.c.slice(split + 1) : e.c;
             return commentRow(
               fName,
@@ -486,13 +486,13 @@ export function SocialDetail(p: {
       ...extra,
       target
         ? nestedSep + target + nestedSep + text
-        : (p.owner || "机主") + "：" + text,
+        : (p.owner || "機主") + "：" + text,
     ]);
     setDraft("");
     setTarget("");
-    setTab("评论");
+    setTab("評論");
     startOwnerLikeStorm({
-      seed: (p.owner || "机主") + "|" + text,
+      seed: (p.owner || "機主") + "|" + text,
       preview: text,
       allowBeg: !!target,
       postId: item.id,
@@ -515,16 +515,16 @@ export function SocialDetail(p: {
     <div className="post-detail-actions">
       {weibo ? (
         <>
-          <button aria-label="查看转发" onClick={() => setTab("转发")}>
+          <button aria-label="查看轉發" onClick={() => setTab("轉發")}>
             <Repeat2 />
             {meta(item, "reposts", "0")}
           </button>
-          <button aria-label="查看评论" onClick={() => setTab("评论")}>
+          <button aria-label="查看評論" onClick={() => setTab("評論")}>
             <MessageCircle />
             {count(rows.length)}
           </button>
           <button
-            aria-label="喜欢帖子"
+            aria-label="喜歡帖子"
             aria-pressed={liked}
             onClick={() => setLiked(!liked)}
           >
@@ -537,16 +537,16 @@ export function SocialDetail(p: {
         </>
       ) : (
         <>
-          <button aria-label="查看评论" onClick={() => setTab("评论")}>
+          <button aria-label="查看評論" onClick={() => setTab("評論")}>
             <MessageCircle />
             {count(rows.length)}
           </button>
-          <button aria-label="查看转发" onClick={() => setTab("转发")}>
+          <button aria-label="查看轉發" onClick={() => setTab("轉發")}>
             <Repeat2 />
             {meta(item, "reposts", "0")}
           </button>
           <button
-            aria-label="喜欢帖子"
+            aria-label="喜歡帖子"
             aria-pressed={liked}
             onClick={() => setLiked(!liked)}
           >
@@ -594,7 +594,7 @@ export function SocialDetail(p: {
         <strong>{weibo ? "微博正文" : "帖子"}</strong>
         <div>
           {weibo && <Headphones size={23} />}
-          <button aria-label="帖子更多选项" onClick={() => setMenu(!menu)}>
+          <button aria-label="帖子更多選項" onClick={() => setMenu(!menu)}>
             <MoreHorizontal size={26} />
           </button>
         </div>
@@ -603,7 +603,7 @@ export function SocialDetail(p: {
         {fansOnly && <WeiboFansOnly />}
         <div className="post-detail-author">
           <VAvatar
-            name={item.sender || "用户"}
+            name={item.sender || "用戶"}
             src={item.avatar}
             gold={item.sender === p.owner}
             crown={meta(item, "crown") === "true"}
@@ -625,7 +625,7 @@ export function SocialDetail(p: {
                   : undefined
               }
             >
-              {item.sender || "用户"}
+              {item.sender || "用戶"}
               {item.sender === p.owner && <NameBadges />}
               {item.sender !== p.owner &&
                 meta(item, "badge") === "blue" &&
@@ -638,7 +638,7 @@ export function SocialDetail(p: {
             {weibo ? (
               <small className="weibo-author-sub weibo-author-sub-col">
                 {(() => {
-                  // 卡片用短日期 dateText（如 "11-14"），详情页显示完整日期时间
+                  // 卡片用短日期 dateText（如 "11-14"），詳情頁顯示完整日期時間
                   const short = meta(item, "dateText");
                   const date =
                     short && short.length > 5
@@ -648,7 +648,7 @@ export function SocialDetail(p: {
                         : weiboDate(item.time);
                   const source = meta(item, "source");
                   const loc = (meta(item, "location") || "")
-                    .replace(/^发布于/, "")
+                    .replace(/^發布於/, "")
                     .trim();
                   return (
                     <>
@@ -656,12 +656,12 @@ export function SocialDetail(p: {
                         {date}
                         {source && (
                           <>
-                            {" 来自 "}
+                            {" 來自 "}
                             <span className="weibo-source-link">{source}</span>
                           </>
                         )}
                       </span>
-                      {loc && <span>发布于 {loc}</span>}
+                      {loc && <span>發布於 {loc}</span>}
                     </>
                   );
                 })()}
@@ -685,7 +685,7 @@ export function SocialDetail(p: {
               className="post-follow"
               onClick={() => setFollowed(!followed)}
             >
-              {followed ? "已关注" : "关注"}
+              {followed ? "已關注" : "關注"}
             </button>
           )}
         </div>
@@ -698,7 +698,7 @@ export function SocialDetail(p: {
           )}
           {weibo && meta(item, "hotIndex") && (
             <span className="weibo-hot-pill">
-              <b>热文</b>热文指数{meta(item, "hotIndex")}
+              <b>熱文</b>熱文指數{meta(item, "hotIndex")}
             </span>
           )}
           {weibo && searchTags.length > 0 && (
@@ -709,7 +709,7 @@ export function SocialDetail(p: {
                   <span key={i} className="weibo-search-chip">
                     <span className="weibo-chip-ico">
                       <Search size={15} />
-                      {i === 1 && <i className="weibo-chip-hot">热</i>}
+                      {i === 1 && <i className="weibo-chip-hot">熱</i>}
                     </span>
                     {t}
                   </span>
@@ -723,7 +723,7 @@ export function SocialDetail(p: {
             {[Crown, MessageCircle, Camera, Share, Copy].map((Icon, n) => (
               <button
                 key={n}
-                aria-label={["会员", "微信分享", "相机", "分享", "复制"][n]}
+                aria-label={["會員", "微信分享", "相機", "分享", "複製"][n]}
                 onClick={() => (n === 4 ? void copy() : setMenu(true))}
               >
                 <Icon size={25} />
@@ -742,9 +742,9 @@ export function SocialDetail(p: {
           <div className="weibo-detail-tabs">
             {(
               [
-                ["转发", Repeat2],
-                ["评论", MessageCircle],
-                ["赞", ThumbsUp],
+                ["轉發", Repeat2],
+                ["評論", MessageCircle],
+                ["贊", ThumbsUp],
               ] as const
             ).map(([name, Icon]) => (
               <button
@@ -753,9 +753,9 @@ export function SocialDetail(p: {
                 onClick={() => setTab(name)}
               >
                 <Icon size={21} />
-                {name === "评论"
+                {name === "評論"
                   ? meta(item, "commentsCount") || count(rows.length)
-                  : name === "赞"
+                  : name === "贊"
                     ? wanCount(item.likes + (liked ? 1 : 0))
                     : meta(item, "reposts", "0")}
               </button>
@@ -764,19 +764,19 @@ export function SocialDetail(p: {
         ) : (
           <div className="x-related-row">
             <button onClick={() => setSort(!sort)}>
-              {sort ? "最新" : "相关"}⌄
+              {sort ? "最新" : "相關"}⌄
             </button>
-            <button onClick={() => setTab(tab === "转发" ? "评论" : "转发")}>
+            <button onClick={() => setTab(tab === "轉發" ? "評論" : "轉發")}>
               查看引用 ›
             </button>
           </div>
         )}
         {weibo && (
           <button className="weibo-sort" onClick={() => setSort(!sort)}>
-            {sort ? "按时间" : "按热度"}⌄
+            {sort ? "按時間" : "按熱度"}⌄
           </button>
         )}
-        {tab === "赞" ? (
+        {tab === "贊" ? (
           <div className="post-detail-comments">
             {item.likedBy.map((name, index) => (
               <article key={index} className="post-detail-comment weibo-like-row">
@@ -793,12 +793,12 @@ export function SocialDetail(p: {
               </article>
             ))}
             {!item.likedBy.length && (
-              <p className="post-comments-empty">暂无更多记录</p>
+              <p className="post-comments-empty">暫無更多記錄</p>
             )}
           </div>
         ) : (
           <div className="post-detail-comments">
-            {(tab === "转发"
+            {(tab === "轉發"
               ? (sort
                   ? [...item.reposts].reverse()
                   : item.reposts
@@ -808,7 +808,7 @@ export function SocialDetail(p: {
                 })
               : rows
             ).map((row, index) => {
-              // 同名评论只由首次出现的那一行渲染楼中楼，避免回复重复挂靠
+              // 同名評論只由首次出現的那一行渲染樓中樓，避免回復重複掛靠
               const firstOfName =
                 rows.findIndex((r) => r.name === row.name) === index;
               return commentRow(
@@ -827,9 +827,9 @@ export function SocialDetail(p: {
                   : item.commentMeta?.[row.fanIndex] || undefined,
               );
             })}
-            {(tab === "转发" ? !item.reposts.length : !rows.length) && (
+            {(tab === "轉發" ? !item.reposts.length : !rows.length) && (
               <p className="post-comments-empty">
-                {tab === "转发" ? "暂无转发" : "暂无评论"}
+                {tab === "轉發" ? "暫無轉發" : "暫無評論"}
               </p>
             )}
           </div>
@@ -842,16 +842,16 @@ export function SocialDetail(p: {
           submit();
         }}
       >
-        <Avatar name={p.owner || "机主"} src={p.ownerAvatar} />
+        <Avatar name={p.owner || "機主"} src={p.ownerAvatar} />
         <input
-          aria-label="回复帖子"
+          aria-label="回覆帖子"
           placeholder={
-            target ? "回复 @" + target : weibo ? "发表你的评论" : "发布你的回复"
+            target ? "回復 @" + target : weibo ? "發表你的評論" : "發布你的回覆"
           }
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
         />
-        <button aria-label="发送回复" disabled={!draft.trim()}>
+        <button aria-label="發送回復" disabled={!draft.trim()}>
           <Send size={20} />
         </button>
       </form>
@@ -861,7 +861,7 @@ export function SocialDetail(p: {
             <button
               key={n}
               aria-label={
-                ["返回X时间线", "X搜索", "X助手", "X通知", "X私信"][n]
+                ["返回X時間線", "X搜索", "X助手", "X通知", "X私信"][n]
               }
               onClick={p.back}
             >
@@ -875,10 +875,10 @@ export function SocialDetail(p: {
           images={viewerImages}
           index={viewer}
           setIndex={setViewer}
-          sender={item.sender || "用户"}
+          sender={item.sender || "用戶"}
           avatar={item.avatar}
           owner={p.owner}
-          reposts={meta(item, "reposts", "转发")}
+          reposts={meta(item, "reposts", "轉發")}
           comments={meta(item, "commentsCount") || count(rows.length)}
           likes={wanCount(item.likes + (liked ? 1 : 0))}
           onClose={() => setViewer(null)}
@@ -888,7 +888,7 @@ export function SocialDetail(p: {
         <div className="post-options-menu">
           <button onClick={copy}>
             <Copy size={18} />
-            {copied ? "已复制" : "复制文字"}
+            {copied ? "已複製" : "複製文字"}
           </button>
           <button
             onClick={() => {

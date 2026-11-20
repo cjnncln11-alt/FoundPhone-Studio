@@ -36,7 +36,7 @@ export function Header({ p, children }: { p: Props; children?: ReactNode }) {
       <div>
         {children}
         {p.creator && (
-          <button aria-label="新增内容" onClick={p.onAdd}>
+          <button aria-label="新增內容" onClick={p.onAdd}>
             <Plus size={21} />
           </button>
         )}
@@ -125,9 +125,9 @@ export function VAvatar({
   gold?: boolean;
   blue?: boolean;
   crown?: boolean;
-  /** 橙V（个人机构认证） */
+  /** 橙V（個人機構認證） */
   orange?: boolean;
-  /** 黄V（个人认证） */
+  /** 黃V（個人認證） */
   yellow?: boolean;
 }) {
   const a = <Avatar name={name} src={src} />;
@@ -145,7 +145,7 @@ export function VAvatar({
                 ? "v-badge-orange"
                 : "v-badge-yellow"
           }
-          aria-label={blue ? "蓝V认证" : orange ? "橙V认证" : "黄V认证"}
+          aria-label={blue ? "藍V認證" : orange ? "橙V認證" : "黃V認證"}
         >
           V
         </i>
@@ -155,7 +155,7 @@ export function VAvatar({
     <span className="avatar-v-wrap">
       {a}
       {pendant}
-      <i className="v-badge-gold" aria-label="金V认证">
+      <i className="v-badge-gold" aria-label="金V認證">
         V
       </i>
     </span>
@@ -163,7 +163,7 @@ export function VAvatar({
     a
   );
 }
-/** 超话作者行徽章：铁粉皇冠(👑I) + 超话等级紫钻 + 主持人，全部与昵称同行（对照原帖截图） */
+/** 超話作者行徽章：鐵粉皇冠(👑I) + 超話等級紫鑽 + 主持人，全部與暱稱同行（對照原帖截圖） */
 export function StNameBadges({
   role,
   level,
@@ -197,7 +197,7 @@ export function StNameBadges({
         </svg>
       )}
       {level && (
-        <span className="st-level-diamond" aria-label={`超话等级${level}`}>
+        <span className="st-level-diamond" aria-label={`超話等級${level}`}>
           <svg viewBox="0 0 20 20" aria-hidden="true">
             <path
               d="M10 1.5 L18 7 L10 18.5 L2 7 Z"
@@ -223,7 +223,7 @@ export function StNameBadges({
     </span>
   );
 }
-/** 会员皇冠挂件：压在头像左上角（对照会员昵称截图） */
+/** 會員皇冠掛件：壓在頭像左上角（對照會員暱稱截圖） */
 export function CrownPendant() {
   return (
     <svg className="avatar-crown" viewBox="0 0 32 26" aria-hidden="true">
@@ -240,10 +240,10 @@ export function CrownPendant() {
     </svg>
   );
 }
-/** 仅粉丝可见提示条：信息流卡片顶部（带折叠箭头）与详情页顶部共用 */
+/** 僅粉絲可見提示條：信息流卡片頂部（帶摺疊箭頭）與詳情頁頂部共用 */
 export function WeiboFansOnly({ chevron = false }: { chevron?: boolean }) {
   return (
-    <div className="weibo-fansonly" aria-label="仅粉丝可见">
+    <div className="weibo-fansonly" aria-label="僅粉絲可見">
       <span className="weibo-fansonly-label">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path
@@ -268,7 +268,7 @@ export function WeiboFansOnly({ chevron = false }: { chevron?: boolean }) {
             fill="currentColor"
           />
         </svg>
-        仅粉丝可见
+        僅粉絲可見
       </span>
       {chevron && (
         <svg className="weibo-fansonly-chevron" viewBox="0 0 24 24" aria-hidden="true">
@@ -288,25 +288,25 @@ export function WeiboFansOnly({ chevron = false }: { chevron?: boolean }) {
 export function NameBadges() {
   return (
     <span className="name-badges">
-      <i className="gender-badge" aria-label="性别">
+      <i className="gender-badge" aria-label="性別">
         ♂
       </i>
-      <i className="svip-badge" aria-label="会员等级">
+      <i className="svip-badge" aria-label="會員等級">
         👑SVIP9
       </i>
     </span>
   );
 }
-/** 工作室博文头部的铁粉等级徽章 + 超话标识（对照真实截图 1:1） */
+/** 工作室博文頭部的鐵粉等級徽章 + 超話標識（對照真實截圖 1:1） */
 export function StudioBadges({ withSuper = true }: { withSuper?: boolean }) {
   return (
     <span className="studio-badges">
       <svg
         className="fan-level-badge"
         viewBox="0 0 46 20"
-        aria-label="铁粉I级"
+        aria-label="鐵粉I級"
       >
-        {/* 深蓝皇冠 + 金描边 + 金星 */}
+        {/* 深藍皇冠 + 金描邊 + 金星 */}
         <path
           d="M2 13 Q2 6 4 6 L5.5 2.6 L9 5.6 L13 1.6 L17 5.6 L20.5 2.6 L22 6 Q24 6 24 13 Q24 17 20 17 L6 17 Q2 17 2 13 Z"
           fill="#20263f"
@@ -320,7 +320,7 @@ export function StudioBadges({ withSuper = true }: { withSuper?: boolean }) {
           d="M13 7.2 L14.3 10.2 L17.5 10.4 L15 12.4 L15.9 15.5 L13 13.7 L10.1 15.5 L11 12.4 L8.5 10.4 L11.7 10.2 Z"
           fill="#e8b13c"
         />
-        {/* 金色箭头旗 + I */}
+        {/* 金色箭頭旗 + I */}
         <path
           d="M24 5 L38 5 Q39.5 5 40.5 6 L45 10 L40.5 14 Q39.5 15 38 15 L24 15 Q23 15 23 14 L23 6 Q23 5 24 5 Z"
           fill="url(#fanGold)"
@@ -362,10 +362,10 @@ export function StudioBadges({ withSuper = true }: { withSuper?: boolean }) {
                 transform="rotate(45 7 7)"
               />
             </svg>
-            陈立农超话
+            陳立農超話
           </span>
           <span className="st-super-sticker" aria-hidden="true">
-            超话
+            超話
           </span>
         </>
       )}
@@ -373,11 +373,11 @@ export function StudioBadges({ withSuper = true }: { withSuper?: boolean }) {
   );
 }
 export const wanCount = (n: number) =>
-  n >= 10000 ? (n / 10000).toFixed(1).replace(/\.0$/, "") + "万" : String(n);
+  n >= 10000 ? (n / 10000).toFixed(1).replace(/\.0$/, "") + "萬" : String(n);
 
-/** 故事时间线的"现在"是 2026 年：当年的博文只显示"月-日"，往年的带上年份 */
+/** 故事時間線的"現在"是 2026 年：當年的博文只顯示"月-日"，往年的帶上年份 */
 export const WEIBO_NOW_YEAR = 2026;
-/** 博文头部的发布日期："5-17" / 往年 "2024-5-17" */
+/** 博文頭部的發布日期："5-17" / 往年 "2024-5-17" */
 export const weiboDate = (t: string) => {
   const m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
   if (!m) return t;
@@ -385,21 +385,21 @@ export const weiboDate = (t: string) => {
     ? `${+m[2]}-${+m[3]}`
     : `${m[1]}-${+m[2]}-${+m[3]}`;
 };
-/** 评论时间戳：往年的补上年份前缀 */
+/** 評論時間戳：往年的補上年份前綴 */
 export const weiboStamp = (t: string, year?: number) => {
   if (!year || year >= WEIBO_NOW_YEAR || /^\d{4}-/.test(t)) return t;
   return `${year}-${t}`;
 };
 /**
- * 视频滚出可视区域时自动暂停播放（feed 与详情页通用）。
- * IntersectionObserver 以浏览器视口为根，内部滚动容器同样生效。
- * 右下角自定义放大按钮：全屏后锁定横屏；竖屏视口下横向视频旋转 90° 模拟横屏。
+ * 視頻滾出可視區域時自動暫停播放（feed 與詳情頁通用）。
+ * IntersectionObserver 以瀏覽器視口為根，內部滾動容器同樣生效。
+ * 右下角自定義放大按鈕：全屏後鎖定橫屏；豎屏視口下橫向視頻旋轉 90° 模擬橫屏。
  */
 export const SEEK_STEP = 10;
-/** 双击热区：左侧 35% 后退、右侧 35% 前进、中间留给播放/暂停 */
+/** 雙擊熱區：左側 35% 後退、右側 35% 前進、中間留給播放/暫停 */
 export const seekZone = (ratio: number): "back" | "forward" | null =>
   ratio <= 0.35 ? "back" : ratio >= 0.65 ? "forward" : null;
-/** 目标时间：夹在 [0, duration] 内（duration 未知时只保底 0） */
+/** 目標時間：夾在 [0, duration] 內（duration 未知時只保底 0） */
 export const seekTarget = (
   current: number,
   duration: number,
@@ -415,9 +415,9 @@ export const clockText = (t: number) => {
 };
 
 /**
- * 竖屏信息流媒体互斥：同一时刻只允许一个媒体出声。
- * 所有播放入口都必须先 setMediaActive(el,true) 再走 requestPlay，
- * 后者会暂停其它媒体，并拒绝播放已被标记 inactive 的媒体（滑走的视频/图集）。
+ * 豎屏信息流媒體互斥：同一時刻只允許一個媒體出聲。
+ * 所有播放入口都必須先 setMediaActive(el,true) 再走 requestPlay，
+ * 後者會暫停其它媒體，並拒絕播放已被標記 inactive 的媒體（滑走的視頻/圖集）。
  */
 const feedMedia = new Set<HTMLMediaElement>();
 const mediaActive = new WeakMap<HTMLMediaElement, boolean>();
@@ -430,15 +430,15 @@ export function setMediaActive(el: HTMLMediaElement, active: boolean) {
   }
 }
 
-/** 起播兜底：带声被拦截时退回静音；统一入口，保证互斥与"应播放"校验 */
-// 单调递增的播放令牌：只有最后一次请求播放的媒体才被允许出声，
-// 杜绝首屏多条同时 canplay 时的竞争（旧请求即便迟到补播也会被作废）。
+/** 起播兜底：帶聲被攔截時退回靜音；統一入口，保證互斥與"應播放"校驗 */
+// 單調遞增的播放令牌：只有最後一次請求播放的媒體才被允許出聲，
+// 杜絕首屏多條同時 canplay 時的競爭（舊請求即便遲到補播也會被作廢）。
 let playToken = 0;
 
 export function requestPlay(el: HTMLMediaElement): Promise<void> {
   if (mediaActive.get(el) !== true) return Promise.resolve();
   const token = ++playToken;
-  // 抢占：停掉所有其它媒体，并撤销其播放资格，避免 canplay 迟到补播把它唤醒
+  // 搶佔：停掉所有其它媒體，並撤銷其播放資格，避免 canplay 遲到補播把它喚醒
   for (const other of feedMedia) {
     if (other !== el) {
       mediaActive.set(other, false);
@@ -447,7 +447,7 @@ export function requestPlay(el: HTMLMediaElement): Promise<void> {
   }
   feedMedia.add(el);
   return el.play().catch(() => {
-    // 补播前重新校验：令牌已过期（别的作品抢占）或本作品已滑走则放弃
+    // 補播前重新校驗：令牌已過期（別的作品搶佔）或本作品已滑走則放棄
     if (token !== playToken || mediaActive.get(el) !== true) return;
     if (el instanceof HTMLVideoElement && !el.muted) {
       el.muted = true;
@@ -471,14 +471,14 @@ export function PausingVideo({
   ...rest
 }: ComponentProps<"video"> & {
   autoStart?: boolean;
-  /** 单击暂停/继续（双击则交给 onDoubleTap 处理，如抖音点赞） */
+  /** 單擊暫停/繼續（雙擊則交給 onDoubleTap 處理，如抖音點讚） */
   tapToggle?: boolean;
-  /** 双击回调（抖音：点赞）；提供后双击不再触发 ±10s 快进快退 */
+  /** 雙擊回調（抖音：點讚）；提供後雙擊不再觸發 ±10s 快進快退 */
   onDoubleTap?: () => void;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
   const stageRef = useRef<HTMLSpanElement>(null);
-  // HLS 分片播放：静态托管不带 Range 支持，整段 mp4 无法定位，改由 m3u8 + hls.js 按片加载
+  // HLS 分片播放：靜態託管不帶 Range 支持，整段 mp4 無法定位，改由 m3u8 + hls.js 按片加載
   const isHls = typeof src === "string" && /\.m3u8(?:$|\?)/.test(src);
   const tapRef = useRef<{ t: number; paused: boolean } | null>(null);
   const hintTimer = useRef<number | null>(null);
@@ -489,9 +489,9 @@ export function PausingVideo({
     text: string;
   } | null>(null);
   const [burst, setBurst] = useState<{ x: number; y: number } | null>(null);
-  // 临近视口才初始化 HLS，避免信息流里几十个实例同时拉清单和分片
+  // 臨近視口才初始化 HLS，避免信息流裡幾十個實例同時拉清單和分片
   const [near, setNear] = useState(false);
-  // 观察器①：仅负责临近视口时初始化 HLS（缓冲用），给 300px 余量提前拉流
+  // 觀察器①：僅負責臨近視口時初始化 HLS（緩衝用），給 300px 餘量提前拉流
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
@@ -504,8 +504,8 @@ export function PausingVideo({
     io.observe(el);
     return () => io.disconnect();
   }, []);
-  // 观察器②：播放控制——严格按真实视口比例（无 rootMargin），滑出即停。
-  // 与①分离是关键：若混用 300px 余量，相邻作品在扩展区内 ratio 虚高，会同时起播导致串音。
+  // 觀察器②：播放控制——嚴格按真實視口比例（無 rootMargin），滑出即停。
+  // 與①分離是關鍵：若混用 300px 餘量，相鄰作品在擴展區內 ratio 虛高，會同時起播導致串音。
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
@@ -526,7 +526,7 @@ export function PausingVideo({
       releaseMedia(el);
     };
   }, [autoStart]);
-  // 全屏（包裹层）时锁定横屏；竖屏视口下横向视频旋转 90° 铺满
+  // 全屏（包裹層）時鎖定橫屏；豎屏視口下橫向視頻旋轉 90° 鋪滿
   useEffect(() => {
     const el = ref.current;
     const stage = stageRef.current;
@@ -542,7 +542,7 @@ export function PausingVideo({
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (screen.orientation as any)?.lock?.(o)?.catch?.(() => {});
       } catch {
-        /* 桌面端或不支持时静默忽略 */
+        /* 桌面端或不支持時靜默忽略 */
       }
     };
     const onFs = () => {
@@ -569,14 +569,14 @@ export function PausingVideo({
       el.removeEventListener("loadedmetadata", onMeta);
     };
   }, []);
-  // HLS：优先 hls.js（MSE 可控分片），不支持 MSE 时退回原生（iOS Safari）
+  // HLS：優先 hls.js（MSE 可控分片），不支持 MSE 時退回原生（iOS Safari）
   useEffect(() => {
     const el = ref.current;
     if (!el || !isHls || typeof src !== "string" || !near) return;
     let hls: { destroy: () => void; startLoad: () => void } | null = null;
     let dead = false;
     const onPlay = () => hls?.startLoad();
-    // 数据就绪补播：requestPlay 内部校验 mediaActive，滑走的视频不会误播
+    // 數據就緒補播：requestPlay 內部校驗 mediaActive，滑走的視頻不會誤播
     const tryPlay = () => {
       if (ref.current?.paused) void requestPlay(ref.current);
     };
@@ -593,8 +593,8 @@ export function PausingVideo({
           nativeHls();
           return;
         }
-        // 不自动起播：点播放、拖进度时再按片拉流，信息流滚动不浪费流量；
-        // autoStart（抖音竖屏流）则挂载后立即拉流并循环起播
+        // 不自動起播：點播放、拖進度時再按片拉流，信息流滾動不浪費流量；
+        // autoStart（抖音豎屏流）則掛載後立即拉流並循環起播
         const inst = new Hls({
           maxBufferLength: 30,
           backBufferLength: 30,
@@ -610,7 +610,7 @@ export function PausingVideo({
           ref.current?.addEventListener("canplay", tryPlay);
           void requestPlay(ref.current!);
         }
-        // 挂载前用户已点过播放（此时没人监听 play 事件）：补一次起流
+        // 掛載前用戶已點過播放（此時沒人監聽 play 事件）：補一次起流
         if (!ref.current.paused && ref.current.readyState < 3) onPlay();
       })
       .catch(nativeHls);
@@ -635,21 +635,21 @@ export function PausingVideo({
     if (hintTimer.current) window.clearTimeout(hintTimer.current);
     hintTimer.current = window.setTimeout(() => setHint(null), 900);
   };
-  /** 双击左右两侧 ±10 秒；抖音模式：单击暂停/继续，双击点赞 */
+  /** 雙擊左右兩側 ±10 秒；抖音模式：單擊暫停/繼續，雙擊點讚 */
   const onSeekTap = (e: ReactPointerEvent<HTMLVideoElement>) => {
     const el = ref.current;
     if (!el) return;
     if (e.pointerType === "mouse" && e.button !== 0) return;
     const rect = el.getBoundingClientRect();
     const y = e.clientY - rect.top;
-    // 底部原生控件条交给浏览器（进度条拖动等）
+    // 底部原生控制項條交給瀏覽器（進度條拖動等）
     if (y > rect.height - 44) return;
     const x = e.clientX - rect.left;
     const now = Date.now();
     const prev = tapRef.current;
     tapRef.current = { t: now, paused: el.paused };
     if (!prev || now - prev.t > 320) {
-      // 单击暂停/继续：延迟片刻以区分双击点赞
+      // 單擊暫停/繼續：延遲片刻以區分雙擊點讚
       if (tapToggle) {
         if (tapToggleTimer.current) window.clearTimeout(tapToggleTimer.current);
         tapToggleTimer.current = window.setTimeout(() => {
@@ -657,12 +657,12 @@ export function PausingVideo({
           const v = ref.current;
           if (!v) return;
           if (v.paused) {
-            // 用户手势起播：恢复声音并走互斥锁，停掉其它作品
+            // 用戶手勢起播：恢復聲音並走互斥鎖，停掉其它作品
             v.muted = false;
             setMediaActive(v, true);
             void requestPlay(v);
           } else {
-            // 手动暂停也要标记，防止 canplay / 手势恢复把本作品唤醒
+            // 手動暫停也要標記，防止 canplay / 手勢恢復把本作品喚醒
             setMediaActive(v, false);
           }
         }, 280);
@@ -676,7 +676,7 @@ export function PausingVideo({
     }
     e.preventDefault();
     e.stopPropagation();
-    // 双击点赞：红心在指尖绽放，播放状态不变
+    // 雙擊點讚：紅心在指尖綻放，播放狀態不變
     if (onDoubleTap) {
       setBurst({ x: e.clientX - rect.left, y: e.clientY - rect.top });
       if (burstTimer.current) window.clearTimeout(burstTimer.current);
@@ -691,9 +691,9 @@ export function PausingVideo({
     try {
       el.currentTime = target;
     } catch {
-      /* 不支持定位时静默忽略 */
+      /* 不支持定位時靜默忽略 */
     }
-    // 双击的第一下可能已切换过播放状态，按第一次点击前的状态恢复
+    // 雙擊的第一下可能已切換過播放狀態，按第一次點擊前的狀態恢復
     if (prev.paused) el.pause();
     else void el.play().catch(() => {});
     flashHint(
@@ -790,7 +790,7 @@ export function Media({
   item: Item;
   className?: string;
   onImage?: (index: number, images: string[]) => void;
-  /** 折叠模式：超过 9 张时只显示 8 张 + 第 9 格 "+N"，点击 "+N" 触发 onMore（进入微博正文展开全部） */
+  /** 摺疊模式：超過 9 張時只顯示 8 張 + 第 9 格 "+N"，點擊 "+N" 觸發 onMore（進入微博正文展開全部） */
   onMore?: () => void;
 }) {
   const src = safeMedia(item.media);
@@ -809,7 +809,7 @@ export function Media({
         onClick={(e) => e.stopPropagation()}
       />
     );
-  // 帖子内嵌视频（微博视频博文等）：视频本体存放在 public/videos/，封面作海报
+  // 帖子內嵌視頻（微博視頻博文等）：視頻本體存放在 public/videos/，封面作海報
   const postVideo = safeMedia(item.meta?.video ?? "");
   if (postVideo)
     return (
@@ -930,14 +930,14 @@ export function Row({
 }
 export function Empty({
   items,
-  label = "暂无内容",
+  label = "暫無內容",
 }: {
   items: Item[];
   label?: string;
 }) {
   return !items.length ? <p className="catalog-empty">{label}</p> : null;
 }
-export function Add({ p, label = "添加内容" }: { p: Props; label?: string }) {
+export function Add({ p, label = "添加內容" }: { p: Props; label?: string }) {
   return p.creator ? (
     <button className="catalog-add" onClick={p.onAdd}>
       <Plus size={15} />
@@ -961,7 +961,7 @@ export function useContent(p: Props, first: string) {
   );
   return { tab, setTab, q, setQ, items };
 }
-export function groupItems(items: Item[], fallback = "未分类") {
+export function groupItems(items: Item[], fallback = "未分類") {
   return [...new Set(items.map((i) => i.folder || fallback))];
 }
 
@@ -1076,7 +1076,7 @@ export function FanAvatar({
   );
 }
 
-/** 长文案折叠：超过 maxLines 行时收起，显示「全文 / 收起」按钮（微博式交互） */
+/** 長文案摺疊：超過 maxLines 行時收起，顯示「全文 / 收起」按鈕（微博式交互） */
 export function Foldable({
   text,
   children,
@@ -1089,7 +1089,7 @@ export function Foldable({
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
-  // null = 尚未测量（先按折叠态渲染才能量出行数差）；true = 超行；false = 无需折叠
+  // null = 尚未測量（先按摺疊態渲染才能量出行數差）；true = 超行；false = 無需摺疊
   const [over, setOver] = useState<boolean | null>(null);
   const ref = useRef<HTMLParagraphElement & HTMLDivElement>(null);
   useEffect(() => {

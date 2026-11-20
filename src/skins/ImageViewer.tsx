@@ -11,7 +11,7 @@ import { VAvatar, wanCount } from "./shared";
 import "./image-viewer.css";
 
 const parseWan = (s: string) => {
-  const m = /^([\d.]+)万$/.exec(s.trim());
+  const m = /^([\d.]+)萬$/.exec(s.trim());
   return m ? Math.round(parseFloat(m[1]) * 10000) : parseInt(s, 10) || 0;
 };
 
@@ -43,7 +43,7 @@ export function ImageViewer({
     touch.current = null;
   };
   const [closing, setClosing] = useState(false);
-  // 延迟卸载：避免 touchend 后的合成 click 穿透到底层图片、又把查看器打开
+  // 延遲卸載：避免 touchend 後的合成 click 穿透到底層圖片、又把查看器打開
   const requestClose = () => {
     if (closing) return;
     setClosing(true);
@@ -63,7 +63,7 @@ export function ImageViewer({
     <div
       className={"image-viewer" + (closing ? " is-closing" : "")}
       role="dialog"
-      aria-label="查看图片"
+      aria-label="查看圖片"
       onClick={(e) => {
         e.stopPropagation();
         e.preventDefault();
@@ -78,10 +78,10 @@ export function ImageViewer({
           <strong>{sender}</strong>
         </span>
         <span className="image-viewer-top-actions">
-          <button aria-label="识别图片">
+          <button aria-label="識別圖片">
             <ScanSearch size={22} />
           </button>
-          <button aria-label="更多选项">
+          <button aria-label="更多選項">
             <MoreHorizontal size={24} />
           </button>
         </span>
@@ -115,12 +115,12 @@ export function ImageViewer({
       >
         <img
           className="image-viewer-img"
-          alt={`${sender} 图片 ${index + 1}`}
+          alt={`${sender} 圖片 ${index + 1}`}
           src={images[index]}
           draggable={false}
         />
       </div>
-      <button className="image-viewer-pill">查看更多{sender}美图</button>
+      <button className="image-viewer-pill">查看更多{sender}美圖</button>
       <footer className="image-viewer-bottom">
         <button
           className="image-viewer-collapse"
@@ -131,7 +131,7 @@ export function ImageViewer({
         </button>
         <div className="image-viewer-actions">
           <button
-            aria-label="转发图片"
+            aria-label="轉發圖片"
             aria-pressed={reposted}
             className={reposted ? "interacted" : ""}
             onClick={() => setReposted(true)}
@@ -140,7 +140,7 @@ export function ImageViewer({
             {reposted ? wanCount(repostBase + 1) : reposts}
           </button>
           <button
-            aria-label="评论图片"
+            aria-label="評論圖片"
             aria-pressed={commented}
             className={commented ? "interacted" : ""}
             onClick={() => setCommented(true)}
@@ -149,7 +149,7 @@ export function ImageViewer({
             {commented ? wanCount(commentBase + 1) : comments}
           </button>
           <button
-            aria-label="赞图片"
+            aria-label="贊圖片"
             aria-pressed={liked}
             className={liked ? "liked" : ""}
             onClick={() => setLiked(!liked)}

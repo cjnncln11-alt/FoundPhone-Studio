@@ -93,7 +93,7 @@ export function AppIcon({
       <span className="app-icon" style={{ background: a.color }}>
         {custom ? (
           safeMedia(custom) ? (
-            <img src={safeMedia(custom)} alt="自定义图标" />
+            <img src={safeMedia(custom)} alt="自定義圖標" />
           ) : (
             <span>{custom.slice(0, 2)}</span>
           )
@@ -214,13 +214,13 @@ function PhoneRuntime({
           setOwn(saved.state);
         else {
           setOwn(dispatch(work, initialRuntime(work), "start"));
-          if (saved) setLoadError("作品已更新，已开始新的进度。");
+          if (saved) setLoadError("作品已更新，已開始新的進度。");
         }
         setReady(true);
       })
       .catch(() => {
         setOwn(dispatch(work, initialRuntime(work), "start"));
-        setLoadError("无法读取本地存档。本次仍可游玩。");
+        setLoadError("無法讀取本地存檔。本次仍可遊玩。");
         setReady(true);
       });
     return () => {
@@ -231,7 +231,7 @@ function PhoneRuntime({
     if (!creator && !external && ready)
       void db.saves
         .put({ id: work.id, state: own })
-        .catch(() => setLoadError("存档失败，请检查浏览器存储权限。"));
+        .catch(() => setLoadError("存檔失敗，請檢查瀏覽器存儲權限。"));
   }, [own, creator, work.id, external, ready]);
   useEffect(() => {
     if (creator || !ready) return;
@@ -290,7 +290,7 @@ function PhoneRuntime({
       setPinOpen(false);
       event("password", pin);
     } else {
-      setPinError("密码不正确");
+      setPinError("密碼不正確");
       setPinOpen(true);
     }
   };
@@ -316,7 +316,7 @@ function PhoneRuntime({
   useEffect(() => {
     appRef.current = app;
     setStormInWeibo(app === "weibo");
-    // 退出微博不清屏也不打断风暴：弹窗照常刷新，用户上滑后才会静默
+    // 退出微博不清屏也不打斷風暴：彈窗照常刷新，用戶上滑後才會靜默
   }, [app]);
   useEffect(() => {
     if (creator || locked) return;
@@ -326,11 +326,11 @@ function PhoneRuntime({
       .flatMap((p) => p.mediaList ?? [])
       .filter(Boolean)
       .slice(0, 24);
-    // 记录上一个牌堆最先弹出的昵称，保证跨牌堆也不相邻同名
+    // 記錄上一個牌堆最先彈出的暱稱，保證跨牌堆也不相鄰同名
     let lastName = "";
     const buildDeck = () => {
       const deck: { name: string; text: string; photos: string[] }[] = [];
-      // 昵称轮换取用，避免连续两条同名粉丝
+      // 暱稱輪換取用，避免連續兩條同名粉絲
       let nameQueue: string[] = [];
       const nextName = () => {
         if (!nameQueue.length) {
@@ -348,13 +348,13 @@ function PhoneRuntime({
           : allPhotos;
         deck.push({
           name: nextName(),
-          text: "赞了你的微博：" + clipText(post.body, 16),
+          text: "贊了你的微博：" + clipText(post.body, 16),
           photos,
         });
         fanNormalTexts.forEach((text) =>
           deck.push({
             name: nextName(),
-            text: "评论了你的微博：" + text,
+            text: "評論了你的微博：" + text,
             photos,
           }),
         );
@@ -363,7 +363,7 @@ function PhoneRuntime({
         const j = Math.floor(Math.random() * (i + 1));
         [deck[i], deck[j]] = [deck[j], deck[i]];
       }
-      // 洗牌后把相邻同名换开（弹窗从牌堆尾部依次取出，末尾两条最先弹出）
+      // 洗牌後把相鄰同名換開（彈窗從牌堆尾部依次取出，末尾兩條最先彈出）
       for (let round = 0; round < 2; round++) {
         for (let i = 1; i < deck.length; i++) {
           if (deck[i].name !== deck[i - 1].name) continue;
@@ -372,7 +372,7 @@ function PhoneRuntime({
           );
           if (k >= 0) [deck[i], deck[k]] = [deck[k], deck[i]];
         }
-        // 与上一个牌堆的衔接：末尾（最先弹出）不与 lastName 重复
+        // 與上一個牌堆的銜接：末尾（最先彈出）不與 lastName 重複
         const last = deck.length - 1;
         if (deck.length > 1 && deck[last].name === lastName) {
           const k = deck.findIndex(
@@ -385,7 +385,7 @@ function PhoneRuntime({
       return deck;
     };
     let timer = 0;
-    // 微博内节奏稍快；离开微博后放慢到 20~30 秒一条，只在关键节点提醒
+    // 微博內節奏稍快；離開微博後放慢到 20~30 秒一條，只在關鍵節點提醒
     const baseDelay = () =>
       appRef.current === "weibo"
         ? 12000 + Math.random() * 18000
@@ -397,13 +397,13 @@ function PhoneRuntime({
             schedule(baseDelay());
             return;
           }
-          // 退出微博后的 40 秒静默期：等冷却结束再推
+          // 退出微博後的 40 秒靜默期：等冷卻結束再推
           const cool = weiboCooldownRemaining();
           if (cool > 0) {
             schedule(cool + 400);
             return;
           }
-          // 涨赞风暴进行中时，由风暴自己推送评论/点赞消息，避免互相顶掉
+          // 漲贊風暴進行中時，由風暴自己推送評論/點讚消息，避免互相頂掉
           if (!isStormRunning()) {
             if (!weiboNotifDeck.current.length)
               weiboNotifDeck.current = buildDeck();
@@ -425,7 +425,7 @@ function PhoneRuntime({
         (_, i) => i !== index,
       ),
     });
-  if (!ready) return <div className="phone-loading">正在恢复进度…</div>;
+  if (!ready) return <div className="phone-loading">正在恢復進度…</div>;
   return (
     <div
       ref={shell}
@@ -655,7 +655,7 @@ function PhoneRuntime({
                   ))}
               </div>
               <button className="glass-btn" onClick={() => setFolder("")}>
-                关闭文件夹
+                關閉文件夾
               </button>
             </div>
           )}
@@ -671,7 +671,7 @@ function PhoneRuntime({
               className={`system-panel ${panel === "light" ? "flash-on" : ""}`}
             >
               <button className="panel-close" onClick={() => setPanel("")}>
-                关闭 <ChevronLeft size={14} />
+                關閉 <ChevronLeft size={14} />
               </button>
               {panel === "notification" ? (
                 <>
@@ -689,7 +689,7 @@ function PhoneRuntime({
                       onDismiss={dismissNotice}
                     />
                   ) : (
-                    <p>没有新通知</p>
+                    <p>沒有新通知</p>
                   )}
                 </>
               ) : panel === "search" ? (
@@ -698,14 +698,14 @@ function PhoneRuntime({
                   <AppSearch apps={installedApps} open={open} />
                 </>
               ) : (
-                <h2>手电筒已打开</h2>
+                <h2>手電筒已打開</h2>
               )}
             </div>
           )}
           {!creator && s.choices.length > 0 && !locked && (
             <div className="story-overlay">
-              <span className="eyebrow">故事来到一个岔路口</span>
-              <h3>你会如何选择？</h3>
+              <span className="eyebrow">故事來到一個岔路口</span>
+              <h3>你會如何選擇？</h3>
               {s.choices.map((c) => (
                 <button
                   key={c.target}
@@ -720,7 +720,7 @@ function PhoneRuntime({
           {!creator && s.endings.length > 0 && !locked && (
             <div className="story-overlay ending">
               <span className="eyebrow">ENDING · {s.endings.length}</span>
-              <h2>故事在这里停泊。</h2>
+              <h2>故事在這裡停泊。</h2>
               <p>{s.endings[s.endings.length - 1]}</p>
               <button
                 onClick={() => {
@@ -729,15 +729,15 @@ function PhoneRuntime({
                   setLocked(true);
                 }}
               >
-                重新开始
+                重新開始
               </button>
             </div>
           )}
           {!creator && s.incomingCall && (
             <div className="incoming-call-screen">
               <small>
-                {s.incomingCall.status === "ringing" ? "来电" : "通话中"} ·
-                作品内模拟
+                {s.incomingCall.status === "ringing" ? "來電" : "通話中"} ·
+                作品內模擬
               </small>
               <div className="incoming-avatar">
                 {s.incomingCall.caller.slice(0, 1)}
@@ -751,7 +751,7 @@ function PhoneRuntime({
                   return record?.kind === "audio" && safeMedia(record.media) ? (
                     <audio controls src={safeMedia(record.media)} />
                   ) : (
-                    <p>这是一通虚构来电。</p>
+                    <p>這是一通虛構來電。</p>
                   );
                 })()}
               <div className="incoming-actions">
@@ -774,7 +774,7 @@ function PhoneRuntime({
                 >
                   <PhoneIcon size={25} />
                   <span>
-                    {s.incomingCall.status === "ringing" ? "拒接" : "挂断"}
+                    {s.incomingCall.status === "ringing" ? "拒接" : "掛斷"}
                   </span>
                 </button>
                 {s.incomingCall.status === "ringing" && (
@@ -797,7 +797,7 @@ function PhoneRuntime({
                     }}
                   >
                     <PhoneIcon size={25} />
-                    <span>接听</span>
+                    <span>接聽</span>
                   </button>
                 )}
               </div>
@@ -878,7 +878,7 @@ function PhoneRuntime({
                     setContextApp("");
                   }}
                 >
-                  打开 App
+                  打開 App
                 </button>
                 <button
                   onClick={() => {
@@ -886,7 +886,7 @@ function PhoneRuntime({
                     setPanel("search");
                   }}
                 >
-                  在 App 库中查看
+                  在 App 庫中查看
                 </button>
                 <button onClick={() => setContextApp("")}>取消</button>
               </div>
@@ -943,7 +943,7 @@ function AppSearch({
       <input
         autoFocus
         value={q}
-        placeholder="App 名称"
+        placeholder="App 名稱"
         onChange={(e) => set(e.target.value)}
       />
       {apps
@@ -963,7 +963,7 @@ function AppSearch({
 }
 function Media({ item }: { item: Item }) {
   const src = safeMedia(item.media);
-  // 帖子内嵌视频（HLS 存 public/videos/，封面作海报）
+  // 帖子內嵌視頻（HLS 存 public/videos/，封面作海報）
   const postVideo = safeMedia(item.meta?.video ?? "");
   return postVideo ? (
     <video
@@ -988,10 +988,10 @@ function Media({ item }: { item: Item }) {
       <span>
         {item.id.includes("ticket") ? "城南 / SOUTHBOUND" : "after the rain"}
       </span>
-      <strong>{item.id.includes("ticket") ? "09 · 01" : "雨 后"}</strong>
+      <strong>{item.id.includes("ticket") ? "09 · 01" : "雨 後"}</strong>
       <small>
         {item.id.includes("ticket")
-          ? "16:30 · 一张未完成的约定"
+          ? "16:30 · 一張未完成的約定"
           : "a little moment of quiet"}
       </small>
     </div>
@@ -1068,10 +1068,10 @@ function AppContent({
       {detail.password && !creator && !unlocks.includes(detail.id) ? (
         <div className="locked-note">
           <LockKeyhole size={36} />
-          <h3>这条内容已锁定</h3>
+          <h3>這條內容已鎖定</h3>
           <input
             type="password"
-            placeholder="内容密码"
+            placeholder="內容密碼"
             value={pw}
             onChange={(e) => setPw(e.target.value)}
           />
@@ -1081,10 +1081,10 @@ function AppContent({
                 setUnlocks([...unlocks, detail.id]);
                 onRead(detail.id);
                 setPwError("");
-              } else setPwError("密码不正确");
+              } else setPwError("密碼不正確");
             }}
           >
-            解锁内容
+            解鎖內容
           </button>
           <small>{pwError}</small>
         </div>
@@ -1127,7 +1127,7 @@ function AppContent({
     return (
       <>
         <div className="catalog-slot" hidden={!!detail}>
-          <Suspense fallback={<div className="catalog-loading">正在打开…</div>}>
+          <Suspense fallback={<div className="catalog-loading">正在打開…</div>}>
             <Skin
               appId={app.id}
               owner={work.phone.owner}
@@ -1199,7 +1199,7 @@ function AppContent({
                     )
                     ?.focus()
           }
-          aria-label={creator ? "新增内容" : "搜索内容"}
+          aria-label={creator ? "新增內容" : "搜索內容"}
         >
           {creator ? <Plus size={22} /> : <Search size={20} />}
         </button>
@@ -1241,7 +1241,7 @@ function AppContent({
                   ) : i.kind === "transfer" ? (
                     <span className="transfer">
                       ¥ {i.body}
-                      <small>虚构转账记录</small>
+                      <small>虛構轉帳記錄</small>
                     </span>
                   ) : (
                     i.body
@@ -1257,11 +1257,11 @@ function AppContent({
             ))}
           {creator ? (
             <button className="chat-compose" onClick={onAdd}>
-              ＋ 添加一条消息
+              ＋ 添加一條消息
             </button>
           ) : (
             <div className="chat-compose muted">
-              根据剧情推进，互动回复将在这里出现。
+              根據劇情推進，互動回復將在這裡出現。
             </div>
           )}
         </div>
@@ -1307,14 +1307,14 @@ function AppContent({
             <>
               <div className="media-heading">
                 <h1>{tab}</h1>
-                <p>{filtered.length} 个故事片段</p>
+                <p>{filtered.length} 個故事片段</p>
               </div>
               <div className="media-grid">
                 {filtered.map((i) => (
                   <button key={i.id} onClick={() => read(i)}>
                     <Media item={i} />
                     <span>
-                      {i.title} {creator && i.hidden ? "· 隐藏" : ""}
+                      {i.title} {creator && i.hidden ? "· 隱藏" : ""}
                     </span>
                   </button>
                 ))}
@@ -1331,7 +1331,7 @@ function AppContent({
                     <strong>{i.sender}</strong>
                     <small>{i.time}</small>
                   </div>
-                  <button aria-label="查看帖子详情" onClick={() => read(i)}>
+                  <button aria-label="查看帖子詳情" onClick={() => read(i)}>
                     <MoreHorizontal size={20} />
                   </button>
                 </div>
@@ -1340,7 +1340,7 @@ function AppContent({
                 </button>
                 <div className="post-actions">
                   <button
-                    aria-label="虚构点赞"
+                    aria-label="虛構點讚"
                     onClick={() =>
                       setLikes(
                         likes.includes(i.id)
@@ -1354,11 +1354,11 @@ function AppContent({
                       fill={likes.includes(i.id) ? "#d67670" : "none"}
                     />
                   </button>
-                  <button aria-label="查看评论" onClick={() => read(i)}>
+                  <button aria-label="查看評論" onClick={() => read(i)}>
                     <MessageCircle size={22} />
                   </button>
                   <small>
-                    {i.likes + (likes.includes(i.id) ? 1 : 0)} 次虚构喜欢
+                    {i.likes + (likes.includes(i.id) ? 1 : 0)} 次虛構喜歡
                   </small>
                 </div>
                 <button className="post-text" onClick={() => read(i)}>
@@ -1399,11 +1399,11 @@ function AppContent({
           {!filtered.length && app.engine !== "messaging" && (
             <div className="empty-app">
               <app.icon size={36} />
-              <h3>这一页还很安静</h3>
+              <h3>這一頁還很安靜</h3>
               <p>
                 {creator
-                  ? "添加属于这个 App 的故事内容。"
-                  : "暂时没有可浏览的内容。"}
+                  ? "添加屬於這個 App 的故事內容。"
+                  : "暫時沒有可瀏覽的內容。"}
               </p>
             </div>
           )}
@@ -1417,7 +1417,7 @@ function AppContent({
                   ? "帖子"
                   : app.engine === "media"
                     ? "素材"
-                    : "内容"}
+                    : "內容"}
             </button>
           )}
         </div>

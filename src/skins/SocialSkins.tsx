@@ -53,15 +53,15 @@ function Actions({ p, item }: { p: Props; item: Item }) {
     [saved, setSaved] = useSkinState<boolean>(p, `saved-${item.id}`, false);
   return (
     <div className="social-actions">
-      <button aria-label={`喜欢${item.title}`} onClick={() => setLiked(!liked)}>
+      <button aria-label={`喜歡${item.title}`} onClick={() => setLiked(!liked)}>
         <Heart size={17} fill={liked ? "currentColor" : "none"} />
         {item.likes + (liked ? 1 : 0) || ""}
       </button>
-      <button aria-label={`评论${item.title}`} onClick={() => p.onItem(item)}>
+      <button aria-label={`評論${item.title}`} onClick={() => p.onItem(item)}>
         <MessageCircle size={17} />
         {item.comments.length || ""}
       </button>
-      <button aria-label={`详情${item.title}`} onClick={() => p.onItem(item)}>
+      <button aria-label={`詳情${item.title}`} onClick={() => p.onItem(item)}>
         <Repeat2 size={17} />
         {meta(item, "reposts")}
       </button>
@@ -133,9 +133,9 @@ function PostHeader({
               : inSt && dateText
                 ? dateText
                 : source
-                  ? `${date} 来自 ${source}`
+                  ? `${date} 來自 ${source}`
                   : date;
-            return edited ? `${base} 已编辑` : base;
+            return edited ? `${base} 已編輯` : base;
           })()}
           {stTag && <span className="st-tag-pill">{stTag}</span>}
         </small>
@@ -159,22 +159,22 @@ function WeiboActions({
   return (
     <div className="social-actions weibo-actions">
       {!hideRepost && (
-        <button aria-label={`转发${item.title}`} onClick={() => p.onItem(item)}>
+        <button aria-label={`轉發${item.title}`} onClick={() => p.onItem(item)}>
           <Share2 size={17} />
-          {meta(item, "reposts", "转发")}
+          {meta(item, "reposts", "轉發")}
         </button>
       )}
-      <button aria-label={`评论${item.title}`} onClick={() => p.onItem(item)}>
+      <button aria-label={`評論${item.title}`} onClick={() => p.onItem(item)}>
         <MessageCircle size={17} />
-        {meta(item, "commentsCount") || item.comments.length || "评论"}
+        {meta(item, "commentsCount") || item.comments.length || "評論"}
       </button>
       <button
-        aria-label={`喜欢${item.title}`}
+        aria-label={`喜歡${item.title}`}
         aria-pressed={liked}
         onClick={() => setLiked(!liked)}
       >
         <ThumbsUp size={17} fill={liked ? "currentColor" : "none"} />
-        {meta(item, "likesCount") || wanCount(item.likes + (liked ? 1 : 0)) || "赞"}
+        {meta(item, "likesCount") || wanCount(item.likes + (liked ? 1 : 0)) || "贊"}
       </button>
     </div>
   );
@@ -207,7 +207,7 @@ function WeiboPostCard({
         )}
         {meta(item, "hotIndex") && (
           <span className="weibo-hot-pill">
-            <b>热文</b>热文指数{meta(item, "hotIndex")}
+            <b>熱文</b>熱文指數{meta(item, "hotIndex")}
           </span>
         )}
       </button>
@@ -215,22 +215,22 @@ function WeiboPostCard({
     </article>
   );
 }
-const ST_TABS = ["热门", "最新", "名人动态", "超友趣", "星动纪念册"];
-/** 两个应援账号：博文只出现在关注流，不进发现/超话 */
-const FAN_SENDERS = ["陳立農工作室", "陈立农NEWS合作社"];
-/** 发现页热搜词条：高迪/虞书欣相关已替换为陈立农相关（对照截图 1:1，不可交互） */
+const ST_TABS = ["熱門", "最新", "名人動態", "超友趣", "星動紀念冊"];
+/** 兩個應援帳號：博文只出現在關注流，不進發現/超話 */
+const FAN_SENDERS = ["陳立農工作室", "陳立農NEWS合作社"];
+/** 發現頁熱搜詞條：高迪/虞書欣相關已替換為陳立農相關（對照截圖 1:1，不可交互） */
 const DISCOVER_HOT: [string, string][] = [
-  ["深圳机场一眼望去...", ""],
-  ["腾讯三季度自由现金...", "新"],
-  ["日媒对比日韩领导人...", "新"],
-  ["特朗普抵达深圳...", "新"],
-  ["韩国网友科普中国...", ""],
-  ["被AI替掉的人怎么办", "荐"],
-  ["DeepSeek饭圈化遭吐槽", ""],
-  ["陈立农录制综艺路透", ""],
-  ["陈立农11月行程公开", ""],
-  ["内娱下星二代了", ""],
-  ["陈立农晒排练花絮", "娱"],
+  ["深圳機場一眼望去...", ""],
+  ["騰訊三季度自由現金...", "新"],
+  ["日媒對比日韓領導人...", "新"],
+  ["川普抵達深圳...", "新"],
+  ["韓國網友科普中國...", ""],
+  ["被AI替掉的人怎麼辦", "薦"],
+  ["DeepSeek飯圈化遭吐槽", ""],
+  ["陳立農錄製綜藝路透", ""],
+  ["陳立農11月行程公開", ""],
+  ["內娛下星二代了", ""],
+  ["陳立農曬排練花絮", "娛"],
 ];
 function DiscoverPage({
   p,
@@ -246,7 +246,7 @@ function DiscoverPage({
     <div className="weibo-discover">
       <div className="weibo-ds-search">
         <span className="weibo-ds-search-txt">
-          猜你想搜：两岸民歌经典...
+          猜你想搜：兩岸民歌經典...
         </span>
         <Camera size={19} className="weibo-ds-cam" />
         <span className="weibo-ds-btn">搜索</span>
@@ -280,7 +280,7 @@ function DiscoverPage({
                 </linearGradient>
               </defs>
             </svg>
-            微博热搜
+            微博熱搜
           </span>
           <span className="weibo-ds-ai">
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -295,7 +295,7 @@ function DiscoverPage({
                 strokeLinecap="round"
               />
             </svg>
-            问智搜 ›
+            問智搜 ›
           </span>
         </div>
         <div className="weibo-ds-hot-grid">
@@ -308,20 +308,20 @@ function DiscoverPage({
             </span>
           ))}
           <span className="weibo-ds-hot-item weibo-ds-hot-more">
-            更多热搜 ›
+            更多熱搜 ›
           </span>
         </div>
       </div>
       <div className="weibo-ds-banner">
-        <span className="weibo-ds-ad-tag">广告</span>
+        <span className="weibo-ds-ad-tag">廣告</span>
         <div className="weibo-ds-ad-stage" aria-hidden="true">
           <i /><i /><i /><i /><i /><i /><i /><i />
         </div>
         <div className="weibo-ds-ad-right">
-          <p className="weibo-ds-ad-year">2026 微博竞燃之夜</p>
-          <p className="weibo-ds-ad-title">竞燃盛典倒计时1天</p>
-          <p className="weibo-ds-ad-sub">✦ 立即预约直播 共赴荣誉之约 ✦</p>
-          <span className="weibo-ds-ad-btn">立即预约&gt;&gt;</span>
+          <p className="weibo-ds-ad-year">2026 微博競燃之夜</p>
+          <p className="weibo-ds-ad-title">競燃盛典倒計時1天</p>
+          <p className="weibo-ds-ad-sub">✦ 立即預約直播 共赴榮譽之約 ✦</p>
+          <span className="weibo-ds-ad-btn">立即預約&gt;&gt;</span>
         </div>
         <span className="weibo-ds-dots">
           <i className="on" />
@@ -330,13 +330,13 @@ function DiscoverPage({
         </span>
       </div>
       <div className="weibo-ds-tabs">
-        <span className="on">热点</span>
+        <span className="on">熱點</span>
         <span>封面</span>
         <span>星品</span>
         <span className="weibo-ds-vtab">
-          <i>V</i>发布
+          <i>V</i>發布
         </span>
-        <span>热转</span>
+        <span>熱轉</span>
         <svg className="weibo-ds-menu" viewBox="0 0 24 24" aria-hidden="true">
           <path
             d="M4 7h16M4 12h16M4 17h16"
@@ -353,7 +353,7 @@ function DiscoverPage({
     </div>
   );
 }
-/** 超话「帖子」页：点击置顶后进入（对照图3） */
+/** 超話「帖子」頁：點擊置頂後進入（對照圖3） */
 function StPostsPage({
   p,
   items,
@@ -389,7 +389,7 @@ function StPostsPage({
       <div className="catalog-scroll">
         <div className="st-creator-bar">
           {barIcon}
-          <span>创作官热门帖&gt;&gt;</span>
+          <span>創作官熱門帖&gt;&gt;</span>
           <ChevronDown size={16} className="st-creator-chev" />
         </div>
         {list.map((i) => (
@@ -397,7 +397,7 @@ function StPostsPage({
             {meta(i, "stPrecious") === "true" && (
               <div className="st-creator-bar precious">
                 {barIcon}
-                <span>精华|创作官热门帖&gt;&gt;</span>
+                <span>精華|創作官熱門帖&gt;&gt;</span>
                 <em className="st-gongyi">☀️人人公益</em>
                 <ChevronDown size={16} className="st-creator-chev" />
               </div>
@@ -421,17 +421,17 @@ function SuperTopicPage({
   postsItems: Item[];
   onClose: () => void;
 }) {
-  const [tab, setTab] = useState("热门");
+  const [tab, setTab] = useState("熱門");
   const [signed, setSigned] = useSkinState<boolean>(p, "st-signed2", false);
   const [viewer, setViewer] = useState<ViewerState>(null);
-  // 点击置顶进入「帖子」页（对照图3）
+  // 點擊置頂進入「帖子」頁（對照圖3）
   const [postsOpen, setPostsOpen] = useState(false);
   const list =
-    tab === "热门"
+    tab === "熱門"
       ? [...items].sort((a, b) => b.likes - a.likes)
       : tab === "最新"
         ? items
-        : tab === "名人动态"
+        : tab === "名人動態"
           ? items.filter((i) => i.sender === p.owner)
           : [];
   const cover = "images/st-cover.jpg";
@@ -466,7 +466,7 @@ function SuperTopicPage({
           <img
             className="st-ava"
             src="images/st-avatar.jpg"
-            alt="超话头像"
+            alt="超話頭像"
             draggable={false}
           />
           <div className="st-hero-info">
@@ -475,8 +475,8 @@ function SuperTopicPage({
               <span className="st-gold">🏆金超</span>
             </h2>
             <p>
-              <b>460万</b> 帖子
-              <b>534万</b> 农糖
+              <b>460萬</b> 帖子
+              <b>534萬</b> 農糖
               <ChevronRight size={13} className="st-chev" />
             </p>
           </div>
@@ -484,20 +484,20 @@ function SuperTopicPage({
             <button
               className={"st-streak-ico" + (signed ? " done" : "")}
               aria-pressed={signed}
-              aria-label="签到"
+              aria-label="籤到"
               onClick={() => setSigned(!signed)}
             >
               <CalendarCheck size={17} />
             </button>
-            <small>{signed ? "连签1天" : "连签0天"}</small>
+            <small>{signed ? "連籤1天" : "連籤0天"}</small>
           </span>
         </div>
         <div className="st-hero-chips">
-          <span>明星超话</span>
-          <span>今日签到10.3万人</span>
+          <span>明星超話</span>
+          <span>今日籤到10.3萬人</span>
         </div>
         <button className="st-expand">
-          展开查看更多
+          展開查看更多
           <ChevronDown size={13} />
         </button>
       </div>
@@ -513,8 +513,8 @@ function SuperTopicPage({
         ))}
       </div>
       <button className="st-pin" onClick={() => setPostsOpen(true)}>
-        <b>置顶</b>
-        <span className="st-pin-text">❤️#陈立农# …</span>
+        <b>置頂</b>
+        <span className="st-pin-text">❤️#陳立農# …</span>
       </button>
       <div className="catalog-scroll">
         {list.map((i) => (
@@ -523,7 +523,7 @@ function SuperTopicPage({
         <Empty items={list} />
       </div>
       <div className="st-bottom">
-        <span className="st-input">我来发一帖</span>
+        <span className="st-input">我來發一帖</span>
         <span className="st-bottom-item">
           <Users size={17} />
           <small>群聊</small>
@@ -551,7 +551,7 @@ function SuperTopicPage({
           sender={viewer.item.sender}
           avatar={viewer.item.avatar}
           owner={p.owner}
-          reposts={meta(viewer.item, "reposts", "转发")}
+          reposts={meta(viewer.item, "reposts", "轉發")}
           comments={
             meta(viewer.item, "commentsCount") ||
             String(viewer.item.comments.length)
@@ -563,27 +563,27 @@ function SuperTopicPage({
     </>
   );
 }
-/** 微博启动页：打开 App 先显示 1 秒（参照真实微博开屏） */
+/** 微博啟動頁：打開 App 先顯示 1 秒（參照真實微博開屏） */
 function WeiboSplash() {
   return (
     <div className="weibo-splash" aria-hidden="true">
       <div className="weibo-splash-slogan">
-        <span>随时随地</span>
-        <span>发现新鲜事！</span>
+        <span>隨時隨地</span>
+        <span>發現新鮮事！</span>
       </div>
       <div className="weibo-splash-logo">
         <svg viewBox="0.2 2.2 23.3 19.4" aria-hidden="true">
-          {/* 红色眼睛 blob（官方图标 path，眼球为挖洞） */}
+          {/* 紅色眼睛 blob（官方圖標 path，眼球為挖洞） */}
           <path
             fill="#e6162d"
             d="M4.278 8.592c2.773-2.77 6.004-4.033 7.219-2.816c.537.537.588 1.464.244 2.572c-.178.557.524.25.524.25c2.241-.938 4.197-.994 4.91.027c.38.542.343 1.306-.008 2.19c-.163.407.048.47.36.563c1.262.392 2.668 1.336 2.668 3.004c0 2.763-3.98 6.239-9.964 6.239c-4.565 0-9.23-2.213-9.23-5.852c0-1.902 1.204-4.102 3.277-6.177ZM16.411 14.334c-.237-2.391-3.382-4.039-7.023-3.677c-3.64.359-6.403 2.59-6.167 4.98c.237 2.394 3.382 4.039 7.023 3.68c3.641-.362 6.401-2.592 6.167-4.983Z"
           />
-          {/* 黑瞳（含高光挖洞与小点） */}
+          {/* 黑瞳（含高光挖洞與小點） */}
           <path
             fill="#1a1a1a"
             d="M6.162 14.438c.754-1.528 2.712-2.39 4.446-1.94c1.792.463 2.707 2.154 1.976 3.799c-.744 1.683-2.883 2.58-4.695 1.994c-1.752-.566-2.493-2.295-1.727-3.853ZM8.877 15.016c-.563-.237-1.291.008-1.64.553c-.354.547-.189 1.201.371 1.456c.568.257 1.325.013 1.676-.55c.346-.568.163-1.217-.408-1.459ZM10.264 14.438c-.216-.084-.486.018-.613.232c-.123.214-.054.458.163.547c.219.092.501-.012.628-.231c.123-.22.044-.466-.178-.548Z"
           />
-          {/* 右上两条橙色信号弧 */}
+          {/* 右上兩條橙色信號弧 */}
           <path
             fill="#f86400"
             d="M15.958 2.924A5.83 5.83 0 0 1 21.5 4.72a5.84 5.84 0 0 1 1.22 5.704a.84.84 0 0 1-1.06.54a.844.844 0 0 1-.542-1.062a4.142 4.142 0 0 0-4.808-5.327a.845.845 0 0 1-.353-1.65ZM16.583 5.851a2.836 2.836 0 0 1 3.29 3.648a.725.725 0 1 1-1.378-.45a1.38 1.38 0 0 0-.287-1.357a1.4 1.4 0 0 0-1.322-.426a.723.723 0 1 1-.303-1.415Z"
@@ -595,25 +595,25 @@ function WeiboSplash() {
   );
 }
 export function WeiboSkin(p: Props) {
-  const { tab, setTab, q, setQ, items } = useContent(p, "关注");  const [feed, setFeed] = useState("全部");
-  // 启动页：打开微博先显示 1 秒「随时随地 发现新鲜事！」
+  const { tab, setTab, q, setQ, items } = useContent(p, "關注");  const [feed, setFeed] = useState("全部");
+  // 啟動頁：打開微博先顯示 1 秒「隨時隨地 發現新鮮事！」
   const [splash, setSplash] = useState(true);
   useEffect(() => {
     const t = setTimeout(() => setSplash(false), 1000);
     return () => clearTimeout(t);
   }, []);
-  // 切换关注/发现/我时列表回到最上方
+  // 切換關注/發現/我時列表回到最上方
   const scrollRef = useRef<HTMLDivElement>(null);
   const [viewer, setViewer] = useState<{ item: Item; index: number } | null>(
     null,
   );
-  // 年份筛选 + 时间正/倒序（默认"最新在前"，即数据本来的倒序）
+  // 年份篩選 + 時間正/倒序（默認"最新在前"，即數據本來的倒序）
   const [year, setYear] = useState("全部");
   const [asc, setAsc] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
-  // 「那年今天」：查看往年同月同日的动态
+  // 「那年今天」：查看往年同月同日的動態
   const [todayMode, setTodayMode] = useState(false);
-  // 超话页
+  // 超話頁
   const [stOpen, setStOpen] = useState(false);
   const ownerItems = items.filter((i) => i.sender === p.owner);
   const otherItems = items.filter((i) => i.sender !== p.owner);
@@ -628,7 +628,7 @@ export function WeiboSkin(p: Props) {
   const years = [...new Set(ownerItems.map((i) => i.time.slice(0, 4)))]
     .sort()
     .reverse();
-  // 超话页热门/最新：不展示工作室/NEWS合作社/本人的博文/发现专属/帖子页专属
+  // 超話頁熱門/最新：不展示工作室/NEWS合作社/本人的博文/發現專屬/帖子頁專屬
   const stItems = items.filter(
     (i) =>
       i.sender !== p.owner &&
@@ -636,9 +636,9 @@ export function WeiboSkin(p: Props) {
       meta(i, "discoverOnly") !== "true" &&
       meta(i, "stPostsOnly") !== "true",
   );
-  // 超话「帖子」页（置顶点进去）：5 条粉丝站博文
+  // 超話「帖子」頁（置頂點進去）：5 條粉絲站博文
   const stPostItems = items.filter((i) => meta(i, "stPostsOnly") === "true");
-  // 关注：只显示他人的博文（本人动态只在「我」页出现，发现页专属博文不进关注）
+  // 關注：只顯示他人的博文（本人動態只在「我」頁出現，發現頁專屬博文不進關注）
   const fanBase = otherItems.filter(
     (i) =>
       meta(i, "discoverOnly") !== "true" &&
@@ -652,7 +652,7 @@ export function WeiboSkin(p: Props) {
       ? base
       : base.filter((i) => i.time.startsWith(year));
   const list = asc ? [...matched].reverse() : matched;
-  // 「我」页的列表与计数只统计本人博文
+  // 「我」頁的列表與計數隻統計本人博文
   const ownerMatched = todayMode
     ? todayPosts
     : year === "全部"
@@ -673,7 +673,7 @@ export function WeiboSkin(p: Props) {
         <>
           <Header p={p} />
           <div className="weibo-sections">
-            {["关注", "发现", "我"].map((t) => (
+            {["關注", "發現", "我"].map((t) => (
               <button
                 key={t}
                 className={tab === t ? "selected" : ""}
@@ -688,7 +688,7 @@ export function WeiboSkin(p: Props) {
           </div>
           <div className="catalog-scroll" ref={scrollRef}>
             {tab === "我" ? (
-              // 「我」页资料卡元数据固定取本人博文（列表排序后 items[0] 不一定是本人）
+              // 「我」頁資料卡元數據固定取本人博文（列表排序後 items[0] 不一定是本人）
               (() => {
                 const ownerBase =
                   items.find((i) => i.sender === p.owner) ?? items[0];
@@ -705,7 +705,7 @@ export function WeiboSkin(p: Props) {
                       >
                         <div className="weibo-cover-bar">
                           <span className="weibo-cover-spacer" />
-                          <button aria-label="拍摄">
+                          <button aria-label="拍攝">
                             <Camera size={19} />
                           </button>
                           <button aria-label="搜索">
@@ -731,23 +731,23 @@ export function WeiboSkin(p: Props) {
                       </div>
                       <div className="weibo-profile-stats">
                         <span>
-                          <b>{meta(ownerBase, "profileFans")}</b> 粉丝
+                          <b>{meta(ownerBase, "profileFans")}</b> 粉絲
                         </span>
                         <span>
-                          <b>{meta(ownerBase, "profileFollowing")}</b> 关注
+                          <b>{meta(ownerBase, "profileFollowing")}</b> 關注
                         </span>
                         <span>
-                          <b>{meta(ownerBase, "profileInteractions")}</b> 转评赞
+                          <b>{meta(ownerBase, "profileInteractions")}</b> 轉評贊
                         </span>
                       </div>
                   <div className="weibo-profile-tags">
-                    <span>昨日阅读人数10万+</span>
-                    <span>本月互动人数100万</span>
+                    <span>昨日閱讀人數10萬+</span>
+                    <span>本月互動人數100萬</span>
                     <ChevronDown size={16} className="weibo-tags-more" />
                   </div>
                   <div className="weibo-profile-verify">
                     <ShieldCheck size={14} />
-                    歌手 演员 NINE PERCENT 成员 传奇星艺人
+                    歌手 演員 NINE PERCENT 成員 傳奇星藝人
                   </div>
                   <div className="weibo-profile-cards">
                     <button
@@ -757,9 +757,9 @@ export function WeiboSkin(p: Props) {
                       <div>
                         <div className="weibo-mini-title">
                           <Diamond size={15} />
-                          超话
+                          超話
                         </div>
-                        <p>533.5万农糖</p>
+                        <p>533.5萬農糖</p>
                       </div>
                       {ownerBase?.avatar && (
                         <img
@@ -773,9 +773,9 @@ export function WeiboSkin(p: Props) {
                       <div>
                         <div className="weibo-mini-title">
                           <Users size={15} />
-                          粉丝群
+                          粉絲群
                         </div>
-                        <p>25个群聊</p>
+                        <p>25個群聊</p>
                       </div>
                     </div>
                   </div>
@@ -783,13 +783,13 @@ export function WeiboSkin(p: Props) {
                   </div>
                 );
               })()
-            ) : tab === "发现" ? (
+            ) : tab === "發現" ? (
               <DiscoverPage p={p} items={items} setViewer={setViewer} />
             ) : (
               <>
                 <SearchBox value={q} set={setQ} />
                 <div className="weibo-feed-filter">
-                  {["全部", ...groupItems(items).filter((g) => g !== "未分类")].map(
+                  {["全部", ...groupItems(items).filter((g) => g !== "未分類")].map(
                     (g) => (
                       <button key={g} onClick={() => setFeed(g)}>
                         {g}
@@ -812,7 +812,7 @@ export function WeiboSkin(p: Props) {
                 onClick={() => setFilterOpen(!filterOpen)}
               >
                 <ListFilter size={15} aria-hidden="true" />
-                筛选
+                篩選
               </button>
             </div>
             {filterOpen && !todayMode && (
@@ -871,21 +871,21 @@ export function WeiboSkin(p: Props) {
               <img
                 className="weibo-td-art"
                 src="images/nianianjintian.jpg"
-                alt="那年今天：那年的你在今天有什么动态"
+                alt="那年今天：那年的你在今天有什麼動態"
                 draggable={false}
               />
             </button>
             <div className="weibo-manage-row">
-              <span>管理定时发博</span>
+              <span>管理定時發博</span>
               <span>草稿箱(99+)</span>
             </div>
           </>
         )}
-        {tab !== "发现" &&
+        {tab !== "發現" &&
           (tab === "我" ? ownerList : list).map((i) => (
             <WeiboPostCard key={i.id} p={p} item={i} setViewer={setViewer} />
           ))}
-        {tab !== "发现" && <Empty items={tab === "我" ? ownerList : list} />}
+        {tab !== "發現" && <Empty items={tab === "我" ? ownerList : list} />}
       </div>
           </>
         )}
@@ -903,7 +903,7 @@ export function WeiboSkin(p: Props) {
           sender={viewer.item.sender}
           avatar={viewer.item.avatar}
           owner={p.owner}
-          reposts={meta(viewer.item, "reposts", "转发")}
+          reposts={meta(viewer.item, "reposts", "轉發")}
           comments={
             meta(viewer.item, "commentsCount") ||
             String(viewer.item.comments.length)
@@ -916,28 +916,28 @@ export function WeiboSkin(p: Props) {
   );
 }
 export function XSkin(p: Props) {
-  const { tab, setTab, q, setQ, items } = useContent(p, "为你推荐");
+  const { tab, setTab, q, setQ, items } = useContent(p, "為你推薦");
   return (
     <div className="catalog-skin x-ui">
       <Header p={p} />
       <div className="x-feed-tabs">
         <button
-          className={tab === "为你推荐" ? "selected" : ""}
-          onClick={() => setTab("为你推荐")}
+          className={tab === "為你推薦" ? "selected" : ""}
+          onClick={() => setTab("為你推薦")}
         >
-          为你推荐
+          為你推薦
         </button>
         <button
-          className={tab === "正在关注" ? "selected" : ""}
-          onClick={() => setTab("正在关注")}
+          className={tab === "正在關注" ? "selected" : ""}
+          onClick={() => setTab("正在關注")}
         >
-          正在关注
+          正在關注
         </button>
       </div>
       <div className="catalog-scroll">
         <SearchBox value={q} set={setQ} />
         {items
-          .filter((i) => tab === "为你推荐" || i.folder === "正在关注")
+          .filter((i) => tab === "為你推薦" || i.folder === "正在關注")
           .map((i) => (
             <article className="x-post" key={i.id}>
               <Avatar name={i.sender} />
@@ -958,7 +958,7 @@ export function XSkin(p: Props) {
           ))}
       </div>
       <Tabs
-        tabs={["为你推荐", "正在关注"]}
+        tabs={["為你推薦", "正在關注"]}
         value={tab}
         set={setTab}
         icons={[<Home />, <Users />]}
@@ -967,22 +967,22 @@ export function XSkin(p: Props) {
   );
 }
 export function ThreadsSkin(p: Props) {
-  const { tab, setTab, items } = useContent(p, "为你推荐");
+  const { tab, setTab, items } = useContent(p, "為你推薦");
   return (
     <div className="catalog-skin threads-ui">
       <Header p={p} />
       <div className="threads-title">
         <AtSign size={30} />
         <button
-          onClick={() => setTab(tab === "为你推荐" ? "正在关注" : "为你推荐")}
+          onClick={() => setTab(tab === "為你推薦" ? "正在關注" : "為你推薦")}
         >
           {tab} ⌄
         </button>
       </div>
       <div className="catalog-scroll">
-        {(tab === "个人主页"
+        {(tab === "個人主頁"
           ? items
-          : items.filter((i) => tab !== "正在关注" || i.folder === "正在关注")
+          : items.filter((i) => tab !== "正在關注" || i.folder === "正在關注")
         ).map((i) => (
           <article className="threads-post" key={i.id}>
             <div className="thread-avatar">
@@ -1000,7 +1000,7 @@ export function ThreadsSkin(p: Props) {
               </button>
               <Actions p={p} item={i} />
               <button className="thread-replies" onClick={() => p.onItem(i)}>
-                {i.comments.length} 条回复
+                {i.comments.length} 條回復
               </button>
             </div>
           </article>
@@ -1008,7 +1008,7 @@ export function ThreadsSkin(p: Props) {
         <Empty items={items} />
       </div>
       <Tabs
-        tabs={["为你推荐", "正在关注", "个人主页"]}
+        tabs={["為你推薦", "正在關注", "個人主頁"]}
         value={tab}
         set={setTab}
         icons={[<Home />, <Users />, <User />]}
@@ -1017,20 +1017,20 @@ export function ThreadsSkin(p: Props) {
   );
 }
 export function FacebookSkin(p: Props) {
-  const { tab, setTab, q, setQ, items } = useContent(p, "动态");
+  const { tab, setTab, q, setQ, items } = useContent(p, "動態");
   const stories = items.filter((i) => i.folder === "Story");
   return (
     <div className="catalog-skin facebook-ui">
       <Header p={p} />
       <Tabs
-        tabs={["动态", "好友", "个人主页"]}
+        tabs={["動態", "好友", "個人主頁"]}
         value={tab}
         set={setTab}
         icons={[<Home />, <Users />, <User />]}
       />
       <div className="catalog-scroll">
         <SearchBox value={q} set={setQ} />
-        {tab === "动态" ? (
+        {tab === "動態" ? (
           <>
             <button
               className="fb-compose"
@@ -1038,7 +1038,7 @@ export function FacebookSkin(p: Props) {
               onClick={p.onAdd}
             >
               <Avatar name={p.owner ?? "我"} />
-              分享新动态
+              分享新動態
             </button>
             <div className="fb-stories">
               {stories.map((i) => (
@@ -1081,7 +1081,7 @@ export function FacebookSkin(p: Props) {
               <h1>{p.owner ?? "我"}</h1>
             </div>
             {items
-              .filter((i) => i.folder === "个人主页")
+              .filter((i) => i.folder === "個人主頁")
               .map((i) => (
                 <button
                   key={i.id}
@@ -1099,18 +1099,18 @@ export function FacebookSkin(p: Props) {
   );
 }
 export function RedbookSkin(p: Props) {
-  const { tab, setTab, q, setQ, items } = useContent(p, "发现");
+  const { tab, setTab, q, setQ, items } = useContent(p, "發現");
   const list =
     tab === "收藏"
       ? items.filter((i) => i.favorite)
-      : tab === "关注"
-        ? items.filter((i) => i.folder === "关注")
+      : tab === "關注"
+        ? items.filter((i) => i.folder === "關注")
         : items;
   return (
     <div className="catalog-skin redbook-ui">
       <Header p={p} />
       <div className="redbook-top">
-        {["关注", "发现", "收藏"].map((t) => (
+        {["關注", "發現", "收藏"].map((t) => (
           <button
             key={t}
             className={tab === t ? "selected" : ""}
@@ -1139,7 +1139,7 @@ export function RedbookSkin(p: Props) {
         <Empty items={list} />
       </div>
       <Tabs
-        tabs={["发现", "收藏"]}
+        tabs={["發現", "收藏"]}
         value={tab}
         set={setTab}
         icons={[<Home />, <Bookmark />]}
@@ -1148,10 +1148,10 @@ export function RedbookSkin(p: Props) {
   );
 }
 export function PinterestSkin(p: Props) {
-  const { tab, setTab, q, setQ, items } = useContent(p, "发现");
+  const { tab, setTab, q, setQ, items } = useContent(p, "發現");
   const [board, setBoard] = useState("");
   const list = board
-    ? items.filter((i) => (i.folder || "未分类") === board)
+    ? items.filter((i) => (i.folder || "未分類") === board)
     : items;
   return (
     <div className="catalog-skin pinterest-ui">
@@ -1164,7 +1164,7 @@ export function PinterestSkin(p: Props) {
               {groupItems(items).map((g) => (
                 <button key={g} onClick={() => setBoard(g)}>
                   <Media
-                    item={items.find((i) => (i.folder || "未分类") === g)!}
+                    item={items.find((i) => (i.folder || "未分類") === g)!}
                   />
                   <strong>{g}</strong>
                 </button>
@@ -1195,7 +1195,7 @@ export function PinterestSkin(p: Props) {
         )}
       </div>
       <Tabs
-        tabs={["发现", "收藏板"]}
+        tabs={["發現", "收藏板"]}
         value={tab}
         set={(t) => {
           setTab(t);
@@ -1207,17 +1207,17 @@ export function PinterestSkin(p: Props) {
   );
 }
 export function RedditSkin(p: Props) {
-  const { tab, setTab, q, setQ, items } = useContent(p, "首页");
+  const { tab, setTab, q, setQ, items } = useContent(p, "首頁");
   const [sort, setSort] = useState("最新");
   const list = [...items].sort((a, b) =>
-    sort === "热门" ? b.likes - a.likes : b.time.localeCompare(a.time),
+    sort === "熱門" ? b.likes - a.likes : b.time.localeCompare(a.time),
   );
   return (
     <div className="catalog-skin reddit-ui">
       <Header p={p} />
       <div className="reddit-community">
         <Hash size={21} />
-        <button onClick={() => setTab(tab === "首页" ? "社区" : "首页")}>
+        <button onClick={() => setTab(tab === "首頁" ? "社區" : "首頁")}>
           {tab} ⌄
         </button>
         <select
@@ -1226,25 +1226,25 @@ export function RedditSkin(p: Props) {
           onChange={(e) => setSort(e.target.value)}
         >
           <option>最新</option>
-          <option>热门</option>
+          <option>熱門</option>
         </select>
       </div>
       <div className="catalog-scroll">
         <SearchBox value={q} set={setQ} />
-        {tab === "社区"
+        {tab === "社區"
           ? groupItems(items).map((g) => (
               <button
                 className="reddit-sub"
                 key={g}
                 onClick={() => {
-                  setQ(g === "未分类" ? "" : g);
-                  setTab("首页");
+                  setQ(g === "未分類" ? "" : g);
+                  setTab("首頁");
                 }}
               >
                 <Hash size={22} />
                 {g}
                 <small>
-                  {items.filter((i) => (i.folder || "未分类") === g).length} 帖
+                  {items.filter((i) => (i.folder || "未分類") === g).length} 帖
                 </small>
               </button>
             ))
@@ -1252,7 +1252,7 @@ export function RedditSkin(p: Props) {
         <Empty items={items} />
       </div>
       <Tabs
-        tabs={["首页", "社区"]}
+        tabs={["首頁", "社區"]}
         value={tab}
         set={setTab}
         icons={[<Home />, <Users />]}
@@ -1274,21 +1274,21 @@ function RedditPost({ p, item: i }: { p: Props; item: Item }) {
       </button>
       <div className="reddit-actions">
         <button
-          aria-label={`赞同${i.title}`}
+          aria-label={`贊同${i.title}`}
           onClick={() => setVote(vote === 1 ? 0 : 1)}
         >
           <ArrowUp size={17} />
         </button>
         <span>{Number(meta(i, "votes", String(i.likes))) + vote}</span>
         <button
-          aria-label={`反对${i.title}`}
+          aria-label={`反對${i.title}`}
           onClick={() => setVote(vote === -1 ? 0 : -1)}
         >
           <ArrowDown size={17} />
         </button>
         <button onClick={() => p.onItem(i)}>
           <MessageCircle size={16} />
-          {i.comments.length} 评论
+          {i.comments.length} 評論
         </button>
       </div>
     </article>
@@ -1298,19 +1298,19 @@ export function ForumSkin(p: Props) {
   const { tab, setTab, q, setQ, items } = useContent(p, "帖子");
   const [board, setBoard] = useState("");
   const list = board
-    ? items.filter((i) => (i.folder || "未分类") === board)
+    ? items.filter((i) => (i.folder || "未分類") === board)
     : items;
   return (
     <div className="catalog-skin forum-ui">
       <Header p={p} />
       <div className="forum-banner">
         <Hash size={27} />
-        <strong>{board || "论坛"}</strong>
-        <span>{items.length} 个主题</span>
+        <strong>{board || "論壇"}</strong>
+        <span>{items.length} 個主題</span>
       </div>
       <div className="catalog-scroll">
         <SearchBox value={q} set={setQ} />
-        {tab === "版块"
+        {tab === "版塊"
           ? groupItems(items).map((g) => (
               <button
                 className="forum-board"
@@ -1324,8 +1324,8 @@ export function ForumSkin(p: Props) {
                 <div>
                   <strong>{g}</strong>
                   <small>
-                    {items.filter((i) => (i.folder || "未分类") === g).length}{" "}
-                    个主题
+                    {items.filter((i) => (i.folder || "未分類") === g).length}{" "}
+                    個主題
                   </small>
                 </div>
                 <ChevronRight size={16} />
@@ -1347,14 +1347,14 @@ export function ForumSkin(p: Props) {
                     {i.sender} · {i.time.slice(5, 16)}
                   </span>
                   <span>
-                    {meta(i, "views", "—")} 浏览 · {i.comments.length} 回复
+                    {meta(i, "views", "—")} 瀏覽 · {i.comments.length} 回復
                   </span>
                 </div>
               </button>
             ))}
       </div>
       <Tabs
-        tabs={["帖子", "版块"]}
+        tabs={["帖子", "版塊"]}
         value={tab}
         set={(t) => {
           setTab(t);
@@ -1372,8 +1372,8 @@ export function SnapchatSkin(p: Props) {
   const { tab, setTab, items } = useContent(p, "快拍");
   const [index, setIndex] = useState(0);
   const list = items.filter((i) =>
-    tab === "回忆"
-      ? i.favorite || i.folder === "回忆"
+    tab === "回憶"
+      ? i.favorite || i.folder === "回憶"
       : tab === "聊天"
         ? i.folder === "聊天"
         : i.folder !== "聊天",
@@ -1405,7 +1405,7 @@ export function SnapchatSkin(p: Props) {
             </button>
             <button
               className="snap-next"
-              aria-label="下一条快拍"
+              aria-label="下一條快拍"
               onClick={() => {
                 setIndex((n) => n + 1);
                 p.onRead(i.id);
@@ -1418,11 +1418,11 @@ export function SnapchatSkin(p: Props) {
             </button>
           </>
         ) : (
-          <p className="catalog-empty">暂无{tab}</p>
+          <p className="catalog-empty">暫無{tab}</p>
         )}
       </div>
       <Tabs
-        tabs={["聊天", "快拍", "回忆"]}
+        tabs={["聊天", "快拍", "回憶"]}
         value={tab}
         set={(t) => {
           setTab(t);
