@@ -40,7 +40,12 @@ import {
   type UIEvent as ReactUIEvent,
 } from "react";
 import { safeMedia, type Item } from "../schema";
-import { PausingVideo } from "./shared";
+import {
+  PausingVideo,
+  releaseMedia,
+  requestPlay,
+  setMediaActive,
+} from "./shared";
 import {
   Avatar,
   Empty,
@@ -66,31 +71,30 @@ function PhotoBgm({
     const el = ref.current;
     const st = stage.current;
     if (!el || !st || typeof IntersectionObserver === "undefined") return;
-    const tryPlay = () => {
-      void el.play().catch(() => {});
-    };
-    tryPlay();
+    // 观察器严格按真实视口比例（无 rootMargin）：滑出即停，落定才播。
     const io = new IntersectionObserver(
       (entries) => {
         for (const en of entries) {
-          if (en.intersectionRatio < 0.5) el.pause();
-          else if (en.intersectionRatio >= 0.65 && el.paused) tryPlay();
+          const visible = en.isIntersecting && en.intersectionRatio >= 0.6;
+          setMediaActive(el, visible);
+          if (visible && el.paused) void requestPlay(el);
         }
       },
-      { threshold: [0, 0.2, 0.5, 0.65, 1] },
+      { threshold: [0, 0.6, 1] },
     );
     io.observe(st);
-    // 无手势时浏览器拦截带声自动播放：任意点击后恢复
+    // 自动播放被拦截时，用户在当前图集上的首次手势恢复即可；
+    // requestPlay 内置 active 校验，已滑走的图集不会被唤醒——杜绝"点一下全都在响"。
     const resume = () => {
-      if (el.paused) tryPlay();
+      if (el.paused) void requestPlay(el);
     };
-    document.addEventListener("pointerdown", resume, true);
-    document.addEventListener("touchstart", resume, true);
+    st.addEventListener("pointerdown", resume);
+    st.addEventListener("touchstart", resume);
     return () => {
       io.disconnect();
-      document.removeEventListener("pointerdown", resume, true);
-      document.removeEventListener("touchstart", resume, true);
-      el.pause();
+      st.removeEventListener("pointerdown", resume);
+      st.removeEventListener("touchstart", resume);
+      releaseMedia(el);
     };
   }, [src, stage]);
   return <audio ref={ref} src={src} loop preload="auto" />;
@@ -684,7 +688,6 @@ function VerticalVideo({
         <PausingVideo
           src={vSrc}
           loop
-          autoPlay
           autoStart
           playsInline
           controls={false}

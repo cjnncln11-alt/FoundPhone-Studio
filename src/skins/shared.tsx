@@ -414,13 +414,52 @@ export const clockText = (t: number) => {
   return `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, "0")}`;
 };
 
-/** 起播兜底：自动播放（带声）被浏览器拦截时退回静音起播 */
-function safePlay(el: HTMLVideoElement): Promise<void> {
+/**
+ * 竖屏信息流媒体互斥：同一时刻只允许一个媒体出声。
+ * 所有播放入口都必须先 setMediaActive(el,true) 再走 requestPlay，
+ * 后者会暂停其它媒体，并拒绝播放已被标记 inactive 的媒体（滑走的视频/图集）。
+ */
+const feedMedia = new Set<HTMLMediaElement>();
+const mediaActive = new WeakMap<HTMLMediaElement, boolean>();
+
+export function setMediaActive(el: HTMLMediaElement, active: boolean) {
+  mediaActive.set(el, active);
+  if (!active) {
+    if (!el.paused) el.pause();
+    feedMedia.delete(el);
+  }
+}
+
+/** 起播兜底：带声被拦截时退回静音；统一入口，保证互斥与"应播放"校验 */
+// 单调递增的播放令牌：只有最后一次请求播放的媒体才被允许出声，
+// 杜绝首屏多条同时 canplay 时的竞争（旧请求即便迟到补播也会被作废）。
+let playToken = 0;
+
+export function requestPlay(el: HTMLMediaElement): Promise<void> {
+  if (mediaActive.get(el) !== true) return Promise.resolve();
+  const token = ++playToken;
+  // 抢占：停掉所有其它媒体，并撤销其播放资格，避免 canplay 迟到补播把它唤醒
+  for (const other of feedMedia) {
+    if (other !== el) {
+      mediaActive.set(other, false);
+      if (!other.paused) other.pause();
+    }
+  }
+  feedMedia.add(el);
   return el.play().catch(() => {
-    if (el.muted) return;
-    el.muted = true;
-    return el.play().catch(() => {});
+    // 补播前重新校验：令牌已过期（别的作品抢占）或本作品已滑走则放弃
+    if (token !== playToken || mediaActive.get(el) !== true) return;
+    if (el instanceof HTMLVideoElement && !el.muted) {
+      el.muted = true;
+      return el.play().catch(() => {});
+    }
   });
+}
+
+export function releaseMedia(el: HTMLMediaElement) {
+  if (!el.paused) el.pause();
+  feedMedia.delete(el);
+  mediaActive.delete(el);
 }
 
 export function PausingVideo({
@@ -452,27 +491,41 @@ export function PausingVideo({
   const [burst, setBurst] = useState<{ x: number; y: number } | null>(null);
   // 临近视口才初始化 HLS，避免信息流里几十个实例同时拉清单和分片
   const [near, setNear] = useState(false);
+  // 观察器①：仅负责临近视口时初始化 HLS（缓冲用），给 300px 余量提前拉流
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((en) => en.isIntersecting)) setNear(true);
+      },
+      { rootMargin: "300px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  // 观察器②：播放控制——严格按真实视口比例（无 rootMargin），滑出即停。
+  // 与①分离是关键：若混用 300px 余量，相邻作品在扩展区内 ratio 虚高，会同时起播导致串音。
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
     const io = new IntersectionObserver(
       (entries) => {
         for (const en of entries) {
-          if (en.isIntersecting) setNear(true);
-          // 可视面积不足一半即立即停止，避免翻页动画中相邻两条同时出声
-          if (!en.isIntersecting || en.intersectionRatio < 0.5) {
-            if (!el.paused) el.pause();
-          } else if (autoStart && en.intersectionRatio >= 0.65) {
-            // 竖屏信息流（抖音）：落定到可视区才续播
-            if (el.paused) void safePlay(el);
-          }
+          const visible =
+            en.isIntersecting && en.intersectionRatio >= 0.6;
+          setMediaActive(el, visible);
+          if (visible && autoStart && el.paused) void requestPlay(el);
         }
       },
-      { threshold: [0, 0.2, 0.5, 0.65, 1], rootMargin: "300px" },
+      { threshold: [0, 0.6, 1] },
     );
     io.observe(el);
-    return () => io.disconnect();
-  }, []);
+    return () => {
+      io.disconnect();
+      releaseMedia(el);
+    };
+  }, [autoStart]);
   // 全屏（包裹层）时锁定横屏；竖屏视口下横向视频旋转 90° 铺满
   useEffect(() => {
     const el = ref.current;
@@ -523,6 +576,10 @@ export function PausingVideo({
     let hls: { destroy: () => void; startLoad: () => void } | null = null;
     let dead = false;
     const onPlay = () => hls?.startLoad();
+    // 数据就绪补播：requestPlay 内部校验 mediaActive，滑走的视频不会误播
+    const tryPlay = () => {
+      if (ref.current?.paused) void requestPlay(ref.current);
+    };
     const nativeHls = () => {
       if (dead || !ref.current) return;
       ref.current.preload = "metadata";
@@ -550,13 +607,8 @@ export function PausingVideo({
         ref.current.addEventListener("seeking", onPlay);
         if (autoStart) {
           inst.startLoad();
-          const el = ref.current;
-          // 数据就绪仍未播（部分浏览器拦截首次 play）时自动补播
-          const tryPlay = () => {
-            if (el.paused) void safePlay(el);
-          };
-          el.addEventListener("canplay", tryPlay);
-          void safePlay(el);
+          ref.current?.addEventListener("canplay", tryPlay);
+          void requestPlay(ref.current!);
         }
         // 挂载前用户已点过播放（此时没人监听 play 事件）：补一次起流
         if (!ref.current.paused && ref.current.readyState < 3) onPlay();
@@ -566,6 +618,7 @@ export function PausingVideo({
       dead = true;
       ref.current?.removeEventListener("play", onPlay);
       ref.current?.removeEventListener("seeking", onPlay);
+      ref.current?.removeEventListener("canplay", tryPlay);
       hls?.destroy();
     };
   }, [src, isHls, near, autoStart]);
@@ -604,10 +657,14 @@ export function PausingVideo({
           const v = ref.current;
           if (!v) return;
           if (v.paused) {
-            // 用户手势起播：恢复声音（此前若因自动播放受限退化为静音）
+            // 用户手势起播：恢复声音并走互斥锁，停掉其它作品
             v.muted = false;
-            void safePlay(v);
-          } else v.pause();
+            setMediaActive(v, true);
+            void requestPlay(v);
+          } else {
+            // 手动暂停也要标记，防止 canplay / 手势恢复把本作品唤醒
+            setMediaActive(v, false);
+          }
         }, 280);
       }
       return;
