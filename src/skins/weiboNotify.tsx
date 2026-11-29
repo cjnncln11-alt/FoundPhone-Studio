@@ -15,12 +15,17 @@ const listeners = new Set<(n: WeiboPush) => void>();
 const visible = new Set<number>();
 const clearers = new Set<() => void>();
 
+// 微博弹窗消息永久关闭：所有弹窗都经由此处推送，统一在此拦截，
+// 避免模块级静默标记在重新打开链接后重置导致弹窗偶尔再次出现。
+const WEIBO_POPUPS_ENABLED = false;
+
 /** 立即清掉当前显示的弹窗 */
 export function clearWeiboNotif() {
   clearers.forEach((fn) => fn());
 }
 
 export function pushWeiboNotif(p: Omit<WeiboPush, "id">) {
+  if (!WEIBO_POPUPS_ENABLED) return;
   const item: WeiboPush = { id: ++seq, ...p };
   visible.add(item.id);
   listeners.forEach((fn) => fn(item));

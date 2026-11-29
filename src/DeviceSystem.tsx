@@ -1,10 +1,11 @@
 import { SystemNotifications } from "./SystemNotifications";
+import { AppArtwork } from "./AppArtwork";
 import {
   ConnectivityModule,
   SliderModule,
 } from "./vendor/ios-web/ControlModules";
 import { UnlockHandle } from "./vendor/ios-web/UnlockHandle";
-import { useState, useEffect, createContext, useContext } from "react";
+import { useState, useEffect, useRef, createContext, useContext } from "react";
 import {
   LockKeyhole,
   Flashlight,
@@ -12,7 +13,10 @@ import {
   Delete,
   ChevronDown,
   Play,
+  Pause,
+  SkipBack,
   SkipForward,
+  Star,
   Moon,
   RotateCcw,
   Monitor,
@@ -39,6 +43,8 @@ import {
 } from "lucide-react";
 import { motion } from "motion/react";
 import type { Work } from "./schema";
+import { ChatBridgeContext } from "./chatBridge";
+import { useNowPlaying } from "./nowPlaying";
 export const KeyboardContext = createContext<(open: boolean) => void>(() => {});
 export function NativeComposer({
   creator,
@@ -56,6 +62,169 @@ export function NativeComposer({
     >
       {creator ? "添加消息" : ""}
     </button>
+  );
+}
+
+/** 锁屏微信通知：双击进入密码界面，左右滑动移除 */
+function LockWechatNotice({ onOpen }: { onOpen: () => void }) {
+  const [gone, setGone] = useState(false);
+  const lastTap = useRef(0);
+  if (gone) return null;
+  const handleTap = () => {
+    const now = Date.now();
+    if (now - lastTap.current < 350) {
+      onOpen();
+      lastTap.current = 0;
+    } else {
+      lastTap.current = now;
+    }
+  };
+  return (
+    <motion.div
+      className="lock-wx-notice"
+      drag="x"
+      dragConstraints={{ left: 0, right: 0 }}
+      dragElastic={0.6}
+      onDragEnd={(_, info) => {
+        if (Math.abs(info.offset.x) > 80) setGone(true);
+      }}
+    >
+      <button
+        className="lock-wx-notice-body"
+        aria-label="微信通知，双击解锁"
+        onClick={handleTap}
+      >
+        <span className="lock-wx-notice-icon">
+          <AppArtwork id="wechat" />
+        </span>
+        <span className="lock-wx-notice-copy">
+          <strong>微信</strong>
+          <span>1個通知</span>
+        </span>
+        <time>現在</time>
+      </button>
+    </motion.div>
+  );
+}
+
+// 锁屏小组件未播放时的示例曲目：从这三首里随机展示一首
+const LOCK_FALLBACK_TRACKS = [
+  {
+    title: "小幸运",
+    sender: "田馥甄",
+    cover: "/images/music/spotify-xingyun.jpg",
+    currentTime: 64,
+    duration: 264,
+    playing: false,
+  },
+  {
+    title: "刻在我心底的名字",
+    sender: "盧廣仲",
+    cover: "/images/music/spotify-kenzai.jpg",
+    currentTime: 92,
+    duration: 316,
+    playing: false,
+  },
+  {
+    title: "从前说",
+    sender: "小阿七",
+    cover: "/images/music/spotify-congqianshuo.jpg",
+    currentTime: 48,
+    duration: 251,
+    playing: false,
+  },
+];
+
+/** 锁屏音乐小组件：读取当前播放状态，含封面/进度/播放控制 */
+function LockMusicWidget() {
+  const { now, controlRef, navRef } = useNowPlaying();
+  const [seeking, setSeeking] = useState<number | null>(null);
+  // 未播放時从三首曲目里随机展示一首（仿鎖屏最近播放），保持小組件始終可見
+  const [fallback] = useState(
+    () =>
+      LOCK_FALLBACK_TRACKS[
+        Math.floor(Math.random() * LOCK_FALLBACK_TRACKS.length)
+      ],
+  );
+  const track = now ?? fallback;
+  const duration = track.duration || 0;
+  const shown = seeking ?? track.currentTime ?? 0;
+  const pct = duration ? Math.min(100, (shown / duration) * 100) : 0;
+  const fmt = (t: number) =>
+    `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+  const cover = track.cover ? (
+    <img className="lmw-cover" src={track.cover} alt="" />
+  ) : (
+    <span className="lmw-cover lmw-cover-ph">
+      <Music2 size={30} color="#fff" />
+    </span>
+  );
+  return (
+    <div className="lock-music-widget" aria-label="音樂小組件">
+      <div className="lmw-head">
+        {cover}
+        <span className="lmw-info">
+          <strong>{track.title}</strong>
+          <small>{track.sender}</small>
+        </span>
+        <span className="lmw-wave" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+          <i />
+        </span>
+      </div>
+      <div className="lmw-progress">
+        <span className="lmw-time">{fmt(shown)}</span>
+        <input
+          type="range"
+          aria-label="播放進度"
+          min={0}
+          max={duration || 1}
+          step={0.1}
+          value={shown}
+          onChange={(e) => setSeeking(Number(e.target.value))}
+          onPointerUp={() => {
+            if (seeking !== null) controlRef.current?.seek(seeking);
+            setSeeking(null);
+          }}
+          style={{
+            background: `linear-gradient(90deg, #fff ${pct}%, rgba(255,255,255,.28) ${pct}%)`,
+          }}
+        />
+        <span className="lmw-time">-{fmt(Math.max(0, duration - shown))}</span>
+      </div>
+      <div className="lmw-controls">
+        <button aria-label="收藏" className="lmw-star">
+          <Star size={22} color="#fff" />
+        </button>
+        <button
+          aria-label="上一首"
+          onClick={() => navRef.current?.prev()}
+        >
+          <SkipBack size={30} fill="#fff" color="#fff" />
+        </button>
+        <button
+          aria-label={track.playing ? "暫停" : "播放"}
+          onClick={() => controlRef.current?.toggle()}
+        >
+          {track.playing ? (
+            <Pause size={34} fill="#fff" color="#fff" />
+          ) : (
+            <Play size={34} fill="#fff" color="#fff" />
+          )}
+        </button>
+        <button
+          aria-label="下一首"
+          onClick={() => navRef.current?.next()}
+        >
+          <SkipForward size={30} fill="#fff" color="#fff" />
+        </button>
+        <button aria-label="隔空播放" className="lmw-airplay">
+          <Airplay size={22} color="#fff" />
+        </button>
+      </div>
+    </div>
   );
 }
 export function DeviceLock({
@@ -134,7 +303,9 @@ export function DeviceLock({
             <h1>{time}</h1>
           </div>
           <div className="lock-notifications">
-            {work.phone.notifications && (
+            <LockMusicWidget />
+            <LockWechatNotice onOpen={open} />
+            {work.phone.notifications && notices.length > 0 && (
               <SystemNotifications
                 compact
                 notices={notices}
@@ -413,24 +584,37 @@ export function ControlCenter({
     </motion.div>
   );
 }
-export function DeviceKeyboard({ close }: { close: () => void }) {
-  const [value, setValue] = useState(""),
+export function DeviceKeyboard({ close, onSend }: { close: () => void; onSend?: (text: string) => void }) {
+  const chat = useContext(ChatBridgeContext);
+  const inWeChatThread = !!chat.thread;
+  const [localValue, setLocalValue] = useState(""),
     [shift, setShift] = useState(false),
     [numbers, setNumbers] = useState(false);
+  // 微信会话中：键盘直接写入共享草稿，输入栏实时显示；其他场景沿用键盘自带草稿
+  const value = inWeChatThread ? chat.draft : localValue;
+  const setValue = (v: string) =>
+    inWeChatThread ? chat.setDraft(v) : setLocalValue(v);
+  const finish = () => {
+    const text = value.trim();
+    if (text && onSend) onSend(text);
+    close();
+  };
   return (
     <div className="device-keyboard" role="dialog" aria-label="屏幕键盘">
-      <div className="keyboard-draft">
-        <input
-          autoFocus
-          aria-label="消息草稿"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          placeholder="输入消息"
-        />
-        <button aria-label="收起键盘" onClick={close}>
-          <ChevronDown />
-        </button>
-      </div>
+      {!inWeChatThread && (
+        <div className="keyboard-draft">
+          <input
+            autoFocus
+            aria-label="消息草稿"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            placeholder="输入消息"
+          />
+          <button aria-label="收起键盘" onClick={close}>
+            <ChevronDown />
+          </button>
+        </div>
+      )}
       <div className="keyboard-candidates">
         {(value ? [value, "好的", "知道了"] : ["我", "你", "好的"]).map(
           (v, i) => (
@@ -480,7 +664,7 @@ export function DeviceKeyboard({ close }: { close: () => void }) {
         <button className="key-space" onClick={() => setValue(value + " ")}>
           空格
         </button>
-        <button onClick={close}>完成</button>
+        <button onClick={finish}>完成</button>
       </div>
       <div className="keyboard-accessories">
         <Globe size={24} />

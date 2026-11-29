@@ -1,0 +1,80 @@
+/* 金铲铲之战启动画面：全屏黑底，覆盖默认 app-screen 的浅色背景 */
+.phone-screen:has(.game-splash) .status-bar {
+  background: #05060f;
+  color: #fff;
+}
+.app-screen:has(.game-splash) {
+  background: #05060f;
+  padding-bottom: 0;
+}
+.game-splash {
+  background: #05060f;
+  position: relative;
+}
+.game-splash .game-nav {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  color: rgba(255, 255, 255, 0.85);
+  background: transparent !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+}
+.game-splash .game-nav button {
+  color: rgba(255, 255, 255, 0.9);
+}
+.game-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: #05060f;
+  container-type: size;
+}
+/* 横屏启动画面：手机外壳保持竖屏，画面内容旋转 90° 铺满整个屏幕。
+   图片为 2.2:1 横图，旋转后高度撑满、左右按 cover 裁切，呈现横屏观看效果。 */
+.game-frame {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  /* 100cqh = 容器高度（旋轉後成為視覺寬度），100cqw = 容器寬度（視覺高度） */
+  width: 100cqh;
+  height: 100cqw;
+  margin-left: calc(-50cqh);
+  margin-top: calc(-50cqw);
+  transform: rotate(90deg);
+  transform-origin: center center;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0;
+  transition: opacity 1s ease;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.game-frame.game-tencent {
+  background: #14172c;
+}
+.game-frame.game-health {
+  background: #3a2730;
+  z-index: 2;
+}
+.game-frame.is-visible {
+  opacity: 1;
+}
+.game-frame.game-tencent.is-fading {
+  opacity: 0;
+}
+
+/* 整机横屏时，图片内容反向旋转 90° 抵消外壳旋转，保持文字横向可读 */
+.game-landscape .game-frame {
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  width: 800px;
+  height: 390px;
+  margin-left: -400px;
+  margin-top: -195px;
+  transform: rotate(-90deg);
+}

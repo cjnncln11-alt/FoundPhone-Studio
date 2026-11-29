@@ -1,5 +1,6 @@
 import { StatusGlyph } from "./ios/StatusGlyph";
 import { SocialDetail, socialDetailApps } from "./skins/SocialDetails";
+import { DeliveryOrderDetail } from "./skins/DeliveryOrderDetail";
 import { WeiboNotifLayer, pushWeiboNotif } from "./skins/weiboNotify";
 import {
   isStormRunning,
@@ -31,6 +32,10 @@ import {
 } from "./DeviceSystem";
 import { AppArtwork, hasNativeArtwork } from "./AppArtwork";
 import { getFields } from "./fields";
+import { PayProvider } from "./pay";
+import { NowPlayingProvider } from "./nowPlaying";
+import { ChatBridgeContext } from "./chatBridge";
+import { DynamicIsland } from "./DynamicIsland";
 import { catalogSkins } from "./skins/catalog";
 import "./skins/skins.css";
 import "./ios18.css";
@@ -44,6 +49,7 @@ import {
   useEffect,
   useState,
   useRef,
+  useContext,
   Suspense,
   type CSSProperties,
 } from "react";
@@ -59,10 +65,15 @@ import {
   ArrowUp,
   Folder,
   Phone as PhoneIcon,
+  PhoneOff,
+  PictureInPicture2,
+  Mic,
+  VolumeX,
 } from "lucide-react";
 import { getApp, type AppPlugin } from "./registry";
 import {
   initialRuntime,
+  makeItem,
   safeMedia,
   type Work,
   type Item,
@@ -118,6 +129,9 @@ export function Phone(props: PhoneProps) {
     />
   );
 }
+// 这些应用退出后保留后台挂载，保证其中的音频/音频元素不被销毁
+const BACKGROUND_MUSIC_APPS = new Set(["music", "spotify", "netease"]);
+
 function PhoneRuntime({
   deviceLayout,
   work,
@@ -140,11 +154,23 @@ function PhoneRuntime({
   onRuntime?: (s: Runtime) => void;
 }) {
   const [app, setApp] = useState("");
+  // 音乐类应用退出后保留挂载（隐藏）在后台，避免 audio 元素被卸载导致音乐中断
+  const [musicApp, setMusicApp] = useState("");
   const [homeRequest, setHomeRequest] = useState(0);
   const [locked, setLocked] = useState(!creator);
   const [pinOpen, setPinOpen] = useState(false);
   const [quickCamera, setQuickCamera] = useState(false);
   const [keyboard, setKeyboard] = useState(false);
+  // 当前微信会话 & 语音通话（玩家发送对话触发）
+  const [activeThread, setActiveThread] = useState("");
+  // 语音通话两阶段：incoming（来电界面）→ active（接通后通话界面）
+  const [voiceCall, setVoiceCall] = useState<"" | "incoming" | "active">("");
+  // 语音来电仅首次触发一次：触发过后再次给王大爺发消息不再来电
+  const wangCallTriggered = useRef(false);
+  const [callSeconds, setCallSeconds] = useState(0);
+  const voiceAudioRef = useRef<HTMLAudioElement | null>(null);
+  // 微信聊天輸入欄草稿（與系統鍵盤共享）
+  const [chatDraft, setChatDraft] = useState("");
   const [recent, setRecent] = useState<string[]>([]);
   const appSnapshots = useRef(new Map<string, HTMLElement>());
   const [banner, setBanner] = useState("");
@@ -175,13 +201,15 @@ function PhoneRuntime({
     const el = shell.current;
     if (!el) return;
     const fit = () => {
+      const vPad = creator ? 170 : external ? 150 : 40;
+      // 游戏也保持正常竖屏手机尺寸：横屏的是屏幕内的画面内容，不是手机外壳。
       setDeviceScale(
         Math.max(
           0.4,
           Math.min(
             1,
             (el.parentElement!.clientWidth - 24) / 407,
-            (window.innerHeight - (creator ? 170 : external ? 150 : 40)) / 866,
+            (window.innerHeight - vPad) / 866,
           ),
         ),
       );
@@ -194,7 +222,7 @@ function PhoneRuntime({
       observer.disconnect();
       window.removeEventListener("resize", fit);
     };
-  }, [creator, ready]);
+  }, [creator, ready, app]);
   const s = external ?? own;
   const runtimeRef = useRef(s);
   runtimeRef.current = s;
@@ -203,6 +231,122 @@ function PhoneRuntime({
     setOwn(next);
     onRuntime?.(next);
   };
+  // 玩家在聊天中发送对话：追加消息到 runtime；回复王大爺会话触发语音来电
+  const sendChat = (text: string) => {
+    if (creator || !text.trim()) return;
+    setChatDraft("");
+    const cur = runtimeRef.current;
+    const thread = activeThread;
+    const time = `${cur.date || work.phone.date} ${cur.time || work.phone.time}`;
+    const msg = makeItem({
+      id: `sent-${Date.now()}`,
+      title: thread,
+      sender: work.phone.owner,
+      body: text.trim(),
+      kind: "text",
+      time,
+      outgoing: true,
+      meta: { conversationId: `chat-wechat-${thread === "王大爺" ? "wangdaye" : thread === "麟哥" ? "linge" : "mom"}` },
+    });
+    update({
+      ...cur,
+      messages: {
+        ...cur.messages,
+        wechat: [...(cur.messages.wechat ?? []), msg],
+      },
+    });
+    if (thread === "王大爺" && !wangCallTriggered.current) {
+      wangCallTriggered.current = true;
+      setCallSeconds(0);
+      setVoiceCall("incoming");
+    }
+  };
+  // 绿色接听按钮：进入通话中界面，顶部计时，播放语音音频
+  const answerVoiceCall = () => {
+    setCallSeconds(0);
+    setVoiceCall("active");
+    const audio = voiceAudioRef.current;
+    if (audio) {
+      audio.currentTime = 0;
+      void audio.play().catch(() => {});
+    }
+  };
+  // 拒绝来电：关闭界面，并在聊天记录追加一条「已拒絕」通话记录
+  const rejectVoiceCall = () => {
+    setVoiceCall("");
+    setCallSeconds(0);
+    const cur = runtimeRef.current;
+    const time = `${cur.date || work.phone.date} ${cur.time || work.phone.time}`;
+    const rec = makeItem({
+      id: `vcall-reject-${Date.now()}`,
+      title: "王大爺",
+      sender: "王大爺",
+      body: "已拒絕",
+      kind: "call",
+      time,
+      outgoing: false,
+      meta: {
+        conversationId: "chat-wechat-wangdaye",
+        rejected: "1",
+      },
+    });
+    update({
+      ...cur,
+      messages: {
+        ...cur.messages,
+        wechat: [...(cur.messages.wechat ?? []), rec],
+      },
+    });
+  };
+  // 挂断通话：停止音频，追加一条真实时长的通话记录
+  const endVoiceCall = () => {
+    setVoiceCall("");
+    const audio = voiceAudioRef.current;
+    if (audio) {
+      audio.pause();
+      audio.currentTime = 0;
+    }
+    const cur = runtimeRef.current;
+    const time = `${cur.date || work.phone.date} ${cur.time || work.phone.time}`;
+    const sec = Math.max(2, callSeconds);
+    const mm = String(Math.floor(sec / 60)).padStart(2, "0");
+    const ss = String(sec % 60).padStart(2, "0");
+    const rec = makeItem({
+      id: `vcall-${Date.now()}`,
+      title: "王大爺",
+      sender: work.phone.owner,
+      body: `${mm}:${ss}`,
+      kind: "call",
+      time,
+      outgoing: true,
+      meta: { conversationId: "chat-wechat-wangdaye" },
+    });
+    update({
+      ...cur,
+      messages: {
+        ...cur.messages,
+        wechat: [...(cur.messages.wechat ?? []), rec],
+      },
+    });
+  };
+  // 点击历史通话时长：重新进入掛斷前的通話中界面，從該時長繼續計時並播放語音
+  const replayVoiceCall = (duration: string) => {
+    const m = /^(\d+):(\d+)$/.exec(duration.trim());
+    const sec = m ? Number(m[1]) * 60 + Number(m[2]) : 0;
+    setCallSeconds(sec);
+    setVoiceCall("active");
+    const audio = voiceAudioRef.current;
+    if (audio) {
+      audio.currentTime = 0;
+      void audio.play().catch(() => {});
+    }
+  };
+  // 通话中界面：顶部计时每秒递增
+  useEffect(() => {
+    if (voiceCall !== "active") return;
+    const timer = window.setInterval(() => setCallSeconds((s) => s + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [voiceCall]);
   useEffect(() => {
     let active = true;
     if (creator || external) return;
@@ -255,7 +399,9 @@ function PhoneRuntime({
   };
   const captureApp = () => {
     if (!app) return;
-    const current = shell.current?.querySelector<HTMLElement>(".app-screen");
+    const current = shell.current?.querySelector<HTMLElement>(
+      ".app-screen:not(.is-background)",
+    );
     if (!current) return;
     const snapshot = current.cloneNode(true) as HTMLElement;
     snapshot.style.transform = "none";
@@ -274,6 +420,8 @@ function PhoneRuntime({
   };
   const open = (id: string) => {
     if (!work.apps.some((a) => a.id === id && a.installed)) return;
+    // 首次打开音乐类应用时将其登记为后台常驻实例，退出后音频仍在
+    if (BACKGROUND_MUSIC_APPS.has(id)) setMusicApp(id);
     setApp(id);
     setKeyboard(false);
     setRecent((v) => [id, ...v.filter((a) => a !== id)].slice(0, 8));
@@ -296,9 +444,10 @@ function PhoneRuntime({
   };
   useEffect(() => {
     if (app && !work.apps.some((a) => a.id === app && a.installed)) setApp("");
-  }, [app, work.apps]);
+    if (musicApp && !work.apps.some((a) => a.id === musicApp && a.installed))
+      setMusicApp("");
+  }, [app, musicApp, work.apps]);
   const displayTime = creator ? work.phone.time : s.time || work.phone.time;
-  const plugin = getApp(app);
   useEffect(() => {
     const count = s.notifications.length;
     if (!locked && work.phone.notifications && count > noticesSeen.current) {
@@ -425,13 +574,75 @@ function PhoneRuntime({
         (_, i) => i !== index,
       ),
     });
+  // 统一的 AppWindow 渲染：后台音乐实例与前台实例共用同一套逻辑
+  const renderAppWindow = (id: string, background = false) => {
+    const pl = getApp(id);
+    const appName = work.apps.find((a) => a.id === id)?.name ?? pl.name;
+    return (
+      <AppWindow
+        key={id + (background ? "-bg" : "")}
+        className={`app-screen engine-${pl.engine} skin-${id}${background ? " is-background" : ""}`}
+        creator={creator}
+        origin={launchOrigin}
+      >
+        <AppContent
+          app={pl}
+          name={appName}
+          items={[...(work.data[id] ?? []), ...(s.messages[id] ?? [])]}
+          creator={creator}
+          state={s}
+          onRead={(itemId) => event("read", itemId)}
+          onEdit={(item) => onEdit?.(id, item)}
+          onAdd={() => onAdd?.(id)}
+          onBack={() => setApp("")}
+          onSettings={onSettings}
+          onUi={(key, value) => {
+            const current = runtimeRef.current;
+            update(
+              dispatch(
+                work,
+                {
+                  ...current,
+                  ui: {
+                    ...current.ui,
+                    [id]: { ...current.ui?.[id], [key]: value },
+                  },
+                },
+                "variable",
+                `ui:${id}:${key}`,
+              ),
+            );
+          }}
+          work={work}
+        />
+      </AppWindow>
+    );
+  };
   if (!ready) return <div className="phone-loading">正在恢復進度…</div>;
   return (
+    <NowPlayingProvider>
+    <PayProvider
+      passcode="001003"
+      onOpenAlipay={() => open("alipay")}
+      now={() => displayTime}
+    >
     <div
       ref={shell}
       style={{ "--phone-scale": deviceScale } as CSSProperties}
       className={`phone-shell ios18 ${work.phone.theme === "dark" ? "dark-phone" : ""}`}
     >
+      <ChatBridgeContext.Provider
+        value={{
+          thread: activeThread,
+          setThread: setActiveThread,
+          send: sendChat,
+          draft: chatDraft,
+          setDraft: setChatDraft,
+          openKeyboard: () => setKeyboard(true),
+          closeKeyboard: () => setKeyboard(false),
+          replayCall: replayVoiceCall,
+        }}
+      >
       <KeyboardContext.Provider value={setKeyboard}>
         <div
           className={`phone-screen wallpaper-${work.phone.wallpaper.startsWith("data:image/") ? "image" : work.phone.wallpaper} ${locked ? "is-locked" : ""} ${app ? "in-app" : ""} ${keyboard ? "keyboard-open" : ""}`}
@@ -522,7 +733,6 @@ function PhoneRuntime({
               {displayTime}
               <StatusGlyph kind="silent" />
             </button>
-            <div className="dynamic-island" />
             <button
               className="signals"
               onClick={() => setPanel(panel === "control" ? "" : "control")}
@@ -538,6 +748,16 @@ function PhoneRuntime({
               </span>
             </button>
           </div>
+          <DynamicIsland onOpen={open} />
+          {/* 音乐应用后台常驻：退出后隐藏但保持挂载，audio 不中断 */}
+          {musicApp && (
+            <div
+              className={`music-bg-layer${app === musicApp && !locked ? "" : " is-hidden"}`}
+              aria-hidden={app !== musicApp || locked}
+            >
+              {renderAppWindow(musicApp, true)}
+            </div>
+          )}
           <AnimatePresence mode="wait">
             {locked && !(quickCamera && app === "camera") ? (
               <DeviceLock
@@ -559,49 +779,8 @@ function PhoneRuntime({
                   open("camera");
                 }}
               />
-            ) : app && app !== "appstore" ? (
-              <AppWindow
-                key={app}
-                className={`app-screen engine-${plugin.engine} skin-${app}`}
-                creator={creator}
-                origin={launchOrigin}
-              >
-                <AppContent
-                  app={plugin}
-                  name={
-                    work.apps.find((a) => a.id === app)?.name ?? plugin.name
-                  }
-                  items={[
-                    ...(work.data[app] ?? []),
-                    ...(s.messages[app] ?? []),
-                  ]}
-                  creator={creator}
-                  state={s}
-                  onRead={(id) => event("read", id)}
-                  onEdit={(item) => onEdit?.(app, item)}
-                  onAdd={() => onAdd?.(app)}
-                  onBack={() => setApp("")}
-                  onSettings={onSettings}
-                  onUi={(key, value) => {
-                    const current = runtimeRef.current;
-                    update(
-                      dispatch(
-                        work,
-                        {
-                          ...current,
-                          ui: {
-                            ...current.ui,
-                            [app]: { ...current.ui?.[app], [key]: value },
-                          },
-                        },
-                        "variable",
-                        `ui:${app}:${key}`,
-                      ),
-                    );
-                  }}
-                  work={work}
-                />
-              </AppWindow>
+            ) : app && app !== "appstore" && app !== musicApp ? (
+              renderAppWindow(app)
             ) : (
               <HomeLauncher
                 key={
@@ -892,7 +1071,12 @@ function PhoneRuntime({
               </div>
             </div>
           )}
-          {keyboard && <DeviceKeyboard close={() => setKeyboard(false)} />}
+          {keyboard && <DeviceKeyboard close={() => setKeyboard(false)} onSend={sendChat} />}
+          <audio
+            ref={voiceAudioRef}
+            src="/audio/call/wangdaye-voice.ogg"
+            preload="auto"
+          />
           {loadError && (
             <button className="runtime-error" onClick={() => setLoadError("")}>
               {loadError}
@@ -923,11 +1107,91 @@ function PhoneRuntime({
                 .slice(0, 24)}
             />
           )}
+          {voiceCall && !creator && (
+            <div className="voice-call-screen" role="dialog" aria-label="語音通話">
+              <div className="vcall-topbar">
+                {voiceCall === "active" ? (
+                  <>
+                    <button className="vcall-icon-btn" aria-label="返回">
+                      <PictureInPicture2 size={24} />
+                    </button>
+                    <span className="vcall-timer">
+                      {String(Math.floor(callSeconds / 60)).padStart(2, "0")}:
+                      {String(callSeconds % 60).padStart(2, "0")}
+                    </span>
+                    <button className="vcall-icon-btn" aria-label="添加">
+                      <Plus size={26} />
+                    </button>
+                  </>
+                ) : (
+                  <span />
+                )}
+              </div>
+              <div className="vcall-center">
+                <img
+                  className="vcall-avatar"
+                  src="/images/wechat/contacts/contact-wangyanlin.jpg"
+                  alt=""
+                />
+                <strong className="vcall-name">王大爺</strong>
+                {voiceCall === "incoming" && (
+                  <span className="vcall-dots" aria-label="來電中">
+                    <i /><i /><i />
+                  </span>
+                )}
+              </div>
+              <div className="vcall-actions">
+                {voiceCall === "incoming" ? (
+                  <>
+                    <button
+                      className="vcall-action vcall-reject"
+                      onClick={rejectVoiceCall}
+                      aria-label="拒絕"
+                    >
+                      <PhoneOff size={34} />
+                      <small>拒絕</small>
+                    </button>
+                    <button
+                      className="vcall-action vcall-answer"
+                      onClick={answerVoiceCall}
+                      aria-label="接聽"
+                    >
+                      <PhoneIcon size={34} />
+                      <small>接聽</small>
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button className="vcall-action vcall-mic" aria-label="麥克風">
+                      <Mic size={28} />
+                      <small>麥克風已開</small>
+                    </button>
+                    <button
+                      className="vcall-action vcall-hangup"
+                      onClick={endVoiceCall}
+                      aria-label="掛斷"
+                    >
+                      <PhoneOff size={32} />
+                      <small>掛斷</small>
+                    </button>
+                    <button className="vcall-action vcall-speaker" aria-label="揚聲器">
+                      <VolumeX size={26} />
+                      <small>揚聲器已關</small>
+                    </button>
+                  </>
+                )}
+              </div>
+              <div className="vcall-home-indicator" />
+            </div>
+          )}
           <div className="screen-dimmer" />
           <div className="hardware-reflection" />
         </div>
       </KeyboardContext.Provider>
+      </ChatBridgeContext.Provider>
     </div>
+    </PayProvider>
+    </NowPlayingProvider>
   );
 }
 function AppSearch({
@@ -1025,7 +1289,12 @@ function AppContent({
   work: Work;
 }) {
   const [detail, setDetail] = useState<Item | null>(null);
-  const [thread, setThread] = useState("");
+  const [thread, setThreadRaw] = useState("");
+  const chatBridge = useContext(ChatBridgeContext);
+  const setThread = (t: string) => {
+    setThreadRaw(t);
+    if (app.id === "wechat") chatBridge.setThread(t);
+  };
   const [tab, setTab] = useState(app.tabs[0]);
   const [q, setQ] = useState("");
   const [pw, setPw] = useState("");
@@ -1144,11 +1413,20 @@ function AppContent({
               onBack={onBack}
               thread={thread}
               onThread={setThread}
+              onReplayCall={
+                app.id === "wechat" && thread === "王大爺"
+                  ? chatBridge.replayCall
+                  : undefined
+              }
             />
           </Suspense>
         </div>
         {detail &&
-          (socialDetailApps.has(app.id) &&
+          (app.id === "delivery" &&
+          (detail.kind === "order" || detail.folder === "訂單") &&
+          (!detail.password || unlocks.includes(detail.id)) ? (
+            <DeliveryOrderDetail item={detail} back={back} />
+          ) : socialDetailApps.has(app.id) &&
           (!detail.password || unlocks.includes(detail.id)) ? (
             <SocialDetail
               app={app.id}
@@ -1165,7 +1443,13 @@ function AppContent({
             />
           ) : nativeDetailApps.has(app.id) &&
             (!detail.password || unlocks.includes(detail.id)) ? (
-            <NativeDetail app={app.id} item={detail} back={back} />
+            <NativeDetail
+              app={app.id}
+              item={detail}
+              back={back}
+              siblings={app.id === "photos" ? filtered : undefined}
+              onNavigate={setDetail}
+            />
           ) : (
             <>
               <div className="app-nav">

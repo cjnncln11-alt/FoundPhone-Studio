@@ -54,6 +54,288 @@
   width: 10px;
   height: 10px;
 }
+/* ===== 灵动岛：正在播放音乐时展开 ===== */
+.ios18 .dynamic-island.di-active {
+  width: 172px;
+  height: 34px;
+  top: 12px;
+  border-radius: 18px;
+  background: #000;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 9px 0 4px;
+  overflow: hidden;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 1px 8px #0006;
+}
+.ios18 .dynamic-island.di-active:after {
+  display: none;
+}
+.dynamic-island.di-active .di-cover {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  box-shadow: inset 0 0 0 1px #ffffff26;
+  overflow: hidden;
+}
+.dynamic-island.di-active .di-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.dynamic-island.di-active .di-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+}
+.dynamic-island.di-active .di-title {
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dynamic-island.di-active .di-artist {
+  color: #b8b8bd;
+  font-size: 9px;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dynamic-island.di-active .di-control {
+  flex: 0 0 auto;
+  color: #fff;
+  width: 25px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+}
+.dynamic-island.di-playing .di-wave {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 18px;
+}
+.dynamic-island.di-playing .di-wave i {
+  width: 3px;
+  height: 6px;
+  border-radius: 3px;
+  background: #fff;
+  opacity: 0.9;
+}
+/* 5 根音柱高低错落，静止时即呈现参考图的音浪轮廓 */
+.dynamic-island.di-playing .di-wave i:nth-child(1) { height: 7px; }
+.dynamic-island.di-playing .di-wave i:nth-child(2) { height: 14px; }
+.dynamic-island.di-playing .di-wave i:nth-child(3) { height: 9px; }
+.dynamic-island.di-playing .di-wave i:nth-child(4) { height: 17px; }
+.dynamic-island.di-playing .di-wave i:nth-child(5) { height: 8px; }
+/* 播放时各柱以不同相位脉动 */
+.dynamic-island.di-playing .di-wave-live i {
+  animation: di-wave 0.85s ease-in-out infinite;
+  transform-origin: center;
+}
+.dynamic-island.di-playing .di-wave-live i:nth-child(1) { animation-delay: 0s; }
+.dynamic-island.di-playing .di-wave-live i:nth-child(2) { animation-delay: 0.12s; }
+.dynamic-island.di-playing .di-wave-live i:nth-child(3) { animation-delay: 0.28s; }
+.dynamic-island.di-playing .di-wave-live i:nth-child(4) { animation-delay: 0.06s; }
+.dynamic-island.di-playing .di-wave-live i:nth-child(5) { animation-delay: 0.2s; }
+@keyframes di-wave {
+  0%,
+  100% {
+    transform: scaleY(0.5);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scaleY(1.15);
+    opacity: 1;
+  }
+}
+
+/* ===== 灵动岛：正在播放时的点击态 ===== */
+.dynamic-island.di-active,
+.dynamic-island.di-playing { pointer-events: auto; }
+.di-root,
+.di-root * { -webkit-tap-highlight-color: transparent; }
+
+/* ===== 灵动岛展开：播放控制大卡片（参考 iOS 一比一） ===== */
+.di-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 98;
+  background: rgba(0, 0, 0, 0);
+}
+.di-expanded {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 99;
+  width: 348px;
+  box-sizing: border-box;
+  padding: 16px 18px 14px;
+  border-radius: 30px;
+  background: #050505;
+  box-shadow: 0 10px 40px #0008, 0 0 0 0.5px #ffffff0d;
+  color: #fff;
+  pointer-events: auto;
+  animation: die-pop 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+@keyframes die-pop {
+  from { opacity: 0; transform: translateX(-50%) scale(0.92); }
+  to { opacity: 1; transform: translateX(-50%) scale(1); }
+}
+/* 顶部：封面 + 歌名 + 音浪 */
+.die-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.die-cover {
+  width: 62px;
+  height: 62px;
+  border-radius: 13px;
+  flex: 0 0 auto;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  box-shadow: inset 0 0 0 0.5px #ffffff26;
+}
+.die-cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.die-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  cursor: pointer;
+}
+.die-title {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.die-artist {
+  font-size: 12px;
+  line-height: 1.2;
+  color: #9a9aa0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.die-wave {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 24px;
+  padding-left: 2px;
+}
+.die-wave i {
+  width: 3px;
+  height: 8px;
+  border-radius: 3px;
+  background: #d8d8de;
+  animation: di-wave 0.85s ease-in-out infinite;
+  transform-origin: center;
+}
+.die-wave i:nth-child(1) { height: 8px; animation-delay: 0s; }
+.die-wave i:nth-child(2) { height: 16px; animation-delay: 0.12s; }
+.die-wave i:nth-child(3) { height: 10px; animation-delay: 0.28s; }
+.die-wave i:nth-child(4) { height: 19px; animation-delay: 0.06s; }
+.die-wave i:nth-child(5) { height: 9px; animation-delay: 0.2s; }
+/* 中部：进度条 */
+.die-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+.die-time {
+  flex: 0 0 auto;
+  width: 40px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #9a9aa0;
+  font-variant-numeric: tabular-nums;
+}
+.die-time:last-child { text-align: right; }
+.die-track {
+  position: relative;
+  flex: 1 1 auto;
+  height: 5px;
+  border-radius: 3px;
+  background: #3a3a3d;
+  cursor: pointer;
+  touch-action: none;
+}
+.die-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  border-radius: 3px;
+  background: #e9e9ee;
+}
+.die-knob {
+  position: absolute;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px #0006;
+}
+/* 底部：控制按钮 */
+.die-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 20px;
+  padding: 0 2px;
+}
+.die-btn {
+  border: 0;
+  background: none;
+  padding: 4px;
+  margin: 0;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  color: #f2f2f4;
+  -webkit-tap-highlight-color: transparent;
+}
+.die-btn:active { transform: scale(0.88); }
+.die-like { color: #8e8e93; }
+.die-like.liked { color: #fff; }
+.die-skip { color: #fff; }
+.die-playpause { color: #fff; }
+.die-vol { color: #8e8e93; }
+
 .ios18 .signals {
   gap: 6px;
 }
@@ -908,6 +1190,16 @@
   display: grid;
   place-items: center;
 }
+.ios18 .wx-official-dot {
+  position: absolute;
+  right: -3px;
+  top: -3px;
+  width: 11px;
+  height: 11px;
+  background: #fa5151;
+  border-radius: 50%;
+  border: 1.5px solid #fff;
+}
 .ios18 .wx-popup-menu {
   position: absolute;
   right: 8px;
@@ -953,3 +1245,10 @@
   font-size: 12px;
 }
 
+
+/* ===== 金铲铲之战：整机横屏启动画面 ===== */
+/* 保持竖屏逻辑尺寸不交换，让 screen 与 shell 一起旋转、相对位置不变。
+   占位盒保持竖屏尺寸，视觉旋转 90° 后居中，靠 scale 缩小以适配父容器。 */
+.phone-shell.ios18.game-landscape {
+  transform: rotate(90deg);
+}

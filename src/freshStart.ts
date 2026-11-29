@@ -16,7 +16,12 @@ export async function resetPlayerState() {
     const keys: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && k.startsWith("foundphone-layout-v1")) keys.push(k);
+      if (
+        k &&
+        (k.startsWith("foundphone-layout-v1") ||
+          k.startsWith("foundphone-pay-"))
+      )
+        keys.push(k);
     }
     keys.forEach((k) => localStorage.removeItem(k));
   } catch {

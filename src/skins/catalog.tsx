@@ -56,4 +56,5 @@ export const catalogSkins = {
   alipay: skin(commerce, "AlipaySkin"),
   taobao: skin(commerce, "TaobaoSkin"),
   delivery: skin(commerce, "DeliverySkin"),
+  game: skin(() => import("./GameSkin"), "GameSkin"),
 };

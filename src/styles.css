@@ -798,6 +798,15 @@ svg {
   font-size: 10px;
   padding: 0;
 }
+/* 灵动岛容器：浮在所有 APP 界面之上，点击空白不拦截手势 */
+.di-root {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  pointer-events: none;
+}
 .dynamic-island {
   position: absolute;
   width: 85px;
@@ -1020,6 +1029,15 @@ svg {
   display: flex;
   flex-direction: column;
 }
+/* 音乐应用退出后仍常驻后台：隐藏时只隐藏视觉，audio 保持播放 */
+.music-bg-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+}
+.music-bg-layer.is-hidden {
+  display: none;
+}
 .app-nav {
   display: flex;
   align-items: center;
@@ -1047,8 +1065,11 @@ svg {
   flex: 1;
   overflow-y: auto;
   padding: 9px 13px 16px;
-  scrollbar-width: thin;
+  scrollbar-width: none;
   font-size: 11px;
+}
+.phone-content::-webkit-scrollbar {
+  display: none;
 }
 .phone-search {
   display: flex;
@@ -1139,7 +1160,10 @@ svg {
   overflow-y: auto;
   padding: 10px;
   background: #eaece6;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+}
+.chat-content::-webkit-scrollbar {
+  display: none;
 }
 .chat-time {
   text-align: center;
@@ -3802,7 +3826,10 @@ label {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+}
+.skin-scroll::-webkit-scrollbar {
+  display: none;
 }
 .skin-avatar {
   width: 43px;
@@ -3893,6 +3920,62 @@ label {
 }
 .wx-contact {
   font-size: 14px;
+  justify-content: flex-start;
+}
+/* 通訊錄功能入口：彩色方塊圖標 + 文字 */
+.wx-contact-funcs {
+  background: #fff;
+}
+.wx-contact-func {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 15px;
+  background: #fff;
+  font-size: 14px;
+  text-align: left;
+  border-bottom: 1px solid #f2f2f2;
+}
+.wx-contact-func:last-child {
+  border-bottom: none;
+}
+.wx-contact-func-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+/* 右側字母索引：固定在通訊錄右側 */
+.wechat-ui[data-tab="通訊錄"] {
+  position: relative;
+}
+.wechat-ui[data-tab="通訊錄"] .skin-scroll {
+  padding-right: 20px;
+}
+.wx-alpha-index {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  z-index: 3;
+  padding: 4px 3px;
+  color: #555;
+  font-size: 9px;
+  line-height: 1.08;
+  user-select: none;
+}
+.wx-alpha-index span {
+  display: block;
+  text-align: center;
 }
 .wx-discovery {
   display: flex;
@@ -3922,6 +4005,9 @@ label {
 .wx-profile .skin-avatar {
   width: 55px;
   height: 55px;
+}
+.wx-profile .wx-my-avatar {
+  object-fit: cover;
 }
 .wx-profile h2 {
   font-size: 20px;
@@ -3964,6 +4050,10 @@ label {
   overflow: auto;
   min-height: 0;
   padding: 14px 10px;
+  scrollbar-width: none;
+}
+.skin-messages::-webkit-scrollbar {
+  display: none;
 }
 .skin-date {
   text-align: center;
@@ -4013,13 +4103,38 @@ label {
 .skin-bubble img,
 .skin-bubble video {
   max-width: 100%;
-  max-height: 190px;
-  object-fit: cover;
+  width: auto;
+  height: auto;
+  display: block;
   border-radius: 3px;
 }
 .skin-bubble audio {
   width: 180px;
   height: 35px;
+}
+/* 聊天中的圖片訊息：只顯示圖片本身，不要氣泡框/底色/內邊距 */
+.skin-bubble.skin-image-bubble {
+  background: transparent !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  /* 氣泡寬度由圖片撐開，不再強制滿寬 */
+  width: auto;
+  max-width: 100%;
+  flex-shrink: 1;
+  box-shadow: none;
+}
+.skin-bubble.skin-image-bubble img {
+  border-radius: 4px;
+  /* 同時限制最大寬高，按比例縮進框內：長圖顯示為縮略圖，點開看大圖 */
+  width: auto;
+  height: auto;
+  max-width: min(66vw, 180px);
+  max-height: 180px;
+  object-fit: contain;
+  display: block;
+}
+.skin-bubble.skin-image-bubble > small {
+  display: none;
 }
 .skin-transfer {
   background: #f7a045;
@@ -4032,6 +4147,21 @@ label {
   display: block;
   font-size: 8px;
   margin-top: 4px;
+}
+.wx-call-bubble {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.wx-call-bubble svg {
+  flex: none;
+}
+.wx-media-caption {
+  display: block;
+  text-align: left;
+  margin-bottom: 6px;
+  line-height: 1.4;
 }
 .skin-compose {
   display: flex;
@@ -4057,51 +4187,232 @@ label {
   flex: 1;
   overflow: auto;
   background: #fff;
+  scrollbar-width: none;
 }
-.wx-moment-cover {
-  height: 140px;
-  background: #8f9e96;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 13px;
+.wx-moments::-webkit-scrollbar {
+  display: none;
+}
+/* 朋友圈沉浸式导航：返回/相机浮在封面图上 */
+.wechat-ui[data-moments="true"] {
+  position: relative;
+}
+.wechat-ui[data-moments="true"] .wx-nav {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  background: transparent;
+  border-bottom: none;
+}
+.wechat-ui[data-moments="true"] .wx-nav strong {
+  display: none;
+}
+.wechat-ui[data-moments="true"] .wx-nav button {
   color: #fff;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
 }
-.wx-moment-cover span {
-  font-size: 16px;
+.phone-screen:has(.wechat-ui[data-moments="true"]) .status-bar {
+  background: transparent !important;
+  color: #161616 !important;
 }
+/* 顶部大封面图（仿微信朋友圈个人相册封面） */
+.wx-moment-cover {
+  position: relative;
+  width: 100%;
+  height: 345px;
+  margin-top: -45px;
+  padding-top: 45px;
+  background-color: #8f9e96;
+  background-size: cover;
+  background-position: center 42%;
+}
+.wx-moment-cover-avatar {
+  position: absolute;
+  right: 14px;
+  bottom: -30px;
+  width: 68px;
+  height: 68px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 3px solid #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  z-index: 2;
+}
+/* 帖子卡片 */
 .wx-moment-post {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 11px;
   text-align: left;
-  padding: 18px 13px;
+  padding: 14px 13px 16px;
   width: 100%;
-  border-bottom: 1px solid #eee;
+  border-bottom: 7px solid #f5f5f5;
 }
-.wx-moment-post > div {
+.wx-moment-avatar {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 4px;
+  flex-shrink: 0;
+  background: #b3c4ad;
+}
+.wx-moment-content {
   flex: 1;
+  min-width: 0;
 }
-.wx-moment-post strong {
-  color: #61769a;
-  font-size: 12px;
-}
-.wx-moment-post p {
-  font-size: 12px;
-  line-height: 1.8;
-  margin-top: 8px;
-  white-space: pre-wrap;
-}
-.wx-moment-post small {
-  color: #aaa;
-  font-size: 9px;
+.wx-moment-content strong {
   display: block;
+  color: #576b95;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  margin-bottom: 4px;
+}
+.wx-moment-content p {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #191919;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+/* 图片网格：仿微信朋友圈 1张大图/多图九宫格 */
+.wx-moment-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-top: 8px;
+  width: 100%;
+  max-width: 252px;
+}
+/* 單圖：仿微信按原圖比例縮放顯示，不裁切（最長邊 210px） */
+.wx-moment-grid[data-count="1"] {
+  display: block;
+  max-width: 210px;
+}
+.wx-moment-grid[data-count="1"] img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 210px;
+  max-height: 210px;
+  aspect-ratio: auto;
+  object-fit: contain;
+}
+.wx-moment-grid[data-count="2"] {
+  grid-template-columns: repeat(2, 1fr);
+  max-width: 170px;
+}
+/* 四宮格：2×2 排版 */
+.wx-moment-grid[data-count="4"] {
+  grid-template-columns: repeat(2, 1fr);
+  max-width: 170px;
+}
+.wx-moment-grid img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 3px;
+  margin: 0;
+  cursor: pointer;
+}
+/* 底部时间与评论按钮 */
+.wx-moment-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   margin-top: 10px;
 }
-.wx-moment-post img {
-  width: 100%;
-  margin-top: 8px;
+.wx-moment-foot-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wx-moment-foot time {
+  color: #b2b2b2;
+  font-size: 11px;
+}
+.wx-moment-liked-heart {
+  color: #e64340;
+}
+.wx-moment-comment-wrap {
+  position: relative;
+}
+.wx-moment-comment {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 46px;
+  height: 27px;
+  border-radius: 5px;
+  background: #f5f5f5;
+}
+.wx-moment-comment i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #7a7a7a;
+}
+/* 点击“••”弹出的微信式赞/评论浮层 */
+.wx-moment-action-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 9px);
+  display: flex;
+  align-items: center;
+  height: 46px;
+  padding: 0 4px;
+  border-radius: 7px;
+  background: #4c4c4c;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  color: #fff;
+  white-space: nowrap;
+  z-index: 10;
+  animation: wx-menu-in 0.12s ease-out;
+}
+@keyframes wx-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.wx-moment-action-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  padding: 0 14px;
+  color: #fff;
+  font-size: 15px;
+}
+.wx-moment-action-menu button svg {
+  stroke: #fff;
+  stroke-width: 1.6;
+}
+.wx-moment-action-menu button.is-liked {
+  color: #ff5a5f;
+}
+.wx-moment-action-menu button.is-liked svg {
+  stroke: #ff5a5f;
+}
+.wx-moment-action-menu em {
+  width: 1px;
+  height: 22px;
+  background: rgba(255, 255, 255, 0.22);
+}
+.wx-moment-menu-arrow {
+  position: absolute;
+  right: 18px;
+  bottom: -6px;
+  width: 12px;
+  height: 12px;
+  background: #4c4c4c;
+  transform: rotate(45deg);
 }
 .skin-empty {
   padding: 35px 20px;
@@ -4709,6 +5020,14 @@ label {
     max-width: 200px;
     font-size: 11px;
   }
+  .skin-bubble.skin-image-bubble {
+    width: auto;
+    max-width: 100%;
+  }
+  .skin-bubble.skin-image-bubble img {
+    max-width: min(66vw, 180px);
+    max-height: 180px;
+  }
   .skin-avatar {
     width: 38px;
     height: 38px;
@@ -4746,6 +5065,14 @@ label {
   }
   .skin-bubble {
     max-width: 185px;
+  }
+  .skin-bubble.skin-image-bubble {
+    width: auto;
+    max-width: 100%;
+  }
+  .skin-bubble.skin-image-bubble img {
+    max-width: min(66vw, 180px);
+    max-height: 180px;
   }
   .wx-chat-row,
   .wa-chat-row {
@@ -4917,4 +5244,148 @@ label {
 .incoming-actions > .decline-call > svg {
   background: #e34f58;
   transform: rotate(135deg);
+}
+
+/* ===== 語音通話（王大爺 對話觸發：來電 → 接通兩階段） ===== */
+.voice-call-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 120;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 80% at 50% 30%, #4a4438 0%, #2a2721 42%, #14130f 78%, #080806 100%);
+}
+.voice-call-screen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #00000055;
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+.vcall-topbar {
+  position: relative;
+  z-index: 1;
+  height: 66px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 22px 0;
+}
+.vcall-icon-btn {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  border-radius: 50%;
+}
+.vcall-icon-btn:active { background: #ffffff1f; }
+.vcall-timer {
+  font-size: 17px;
+  font-weight: 400;
+  letter-spacing: 1px;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+.vcall-center {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding-bottom: 40px;
+}
+.vcall-avatar {
+  width: 122px;
+  height: 122px;
+  border-radius: 16px;
+  object-fit: cover;
+  box-shadow: 0 10px 30px #0009;
+}
+.vcall-name {
+  font-size: 24px;
+  font-weight: 400;
+  letter-spacing: 1px;
+  text-shadow: 0 1px 4px #0008;
+}
+.vcall-dots {
+  display: flex;
+  gap: 8px;
+  margin-top: 2px;
+}
+.vcall-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffffffa8;
+  animation: vcallPulse 1.3s infinite ease-in-out;
+}
+.vcall-dots i:nth-child(2) { animation-delay: 0.2s; }
+.vcall-dots i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes vcallPulse {
+  0%, 80%, 100% { opacity: 0.35; transform: scale(0.85); }
+  40% { opacity: 1; transform: scale(1); }
+}
+.vcall-actions {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-around;
+  padding: 0 26px 46px;
+}
+.vcall-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.vcall-action > svg {
+  width: 68px;
+  height: 68px;
+  padding: 22px;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+.vcall-action small {
+  font-size: 12px;
+  color: #ffffffd9;
+  white-space: nowrap;
+}
+.vcall-action:active > svg { transform: scale(0.92); }
+/* 来电：红色拒绝 + 绿色接听 */
+.vcall-reject > svg { background: #ff3b30; box-shadow: 0 6px 18px #0006; }
+.vcall-answer > svg { background: #30d158; box-shadow: 0 6px 18px #0006; }
+/* 通话中：麦克风 / 挂断 / 扬声器 */
+.vcall-mic > svg { background: #f2f2f7; color: #1c1c1e; box-shadow: 0 6px 18px #0006; }
+.vcall-hangup > svg { background: #ff3b30; box-shadow: 0 6px 18px #0006; }
+.vcall-speaker > svg { background: #2c2c2e; color: #fff; box-shadow: 0 6px 18px #0006; }
+.vcall-home-indicator {
+  position: absolute;
+  z-index: 1;
+  bottom: 9px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 134px;
+  height: 5px;
+  border-radius: 3px;
+  background: #ffffffcc;
 }

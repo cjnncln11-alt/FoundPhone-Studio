@@ -16,7 +16,7 @@
     "appstore",
     {
       "id": "wechat",
-      "name": "微信",
+      "name": "WeChat",
       "installed": true,
       "visible": true,
       "dock": false,
@@ -38,7 +38,7 @@
     "photos",
     {
       "id": "camera",
-      "name": "相机",
+      "name": "相機",
       "installed": true,
       "visible": true,
       "dock": true,

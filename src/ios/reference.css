@@ -492,7 +492,8 @@
 .ios18 .device-control .cc-dismiss {
   display: none;
 }
-.ios18 .wallpaper-silver .wallpaper-orb {
+.ios18 .wallpaper-silver .wallpaper-orb,
+.ios18 .phone-screen.wallpaper-image .wallpaper-orb {
   display: none;
 }
 .ios18 .native-settings[data-root="true"] .settings-native-nav {
@@ -740,4 +741,134 @@
 .ios18 .device-control .cc-white {
   background: #fafafa;
   color: #ffadb7;
+}
+
+/* ===== 微信音乐分享卡片 ===== */
+.ios18 .wechat-ui .skin-music-bubble {
+  padding: 0;
+  background: #8c6d5a !important;
+  border-radius: 8px;
+  max-width: 260px;
+  min-height: 0;
+  overflow: hidden;
+  display: block;
+}
+.ios18 .wechat-ui .skin-music-bubble:before {
+  display: none;
+}
+.ios18 .wechat-ui .skin-music-bubble .wx-music-card {
+  display: flex;
+  align-items: stretch;
+  width: 260px;
+  min-height: 84px;
+  background: #8c6d5a;
+  color: #fff;
+}
+.ios18 .wechat-ui .skin-music-bubble .wx-music-card-cover {
+  width: 84px !important;
+  height: 84px !important;
+  min-width: 84px !important;
+  max-width: 84px !important;
+  object-fit: cover;
+  flex: 0 0 84px !important;
+  display: block;
+}
+.wx-music-card-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 10px;
+}
+.wx-music-card-title {
+  font-size: 16px;
+  line-height: 1.35;
+  color: #fff;
+  word-break: break-word;
+}
+.wx-music-card-artist {
+  font-size: 14px;
+  line-height: 1.3;
+  color: #d8c4b6;
+}
+.wx-music-card-play {
+  flex: none;
+  align-self: center;
+  margin-right: 14px;
+  background: none;
+  border: 0;
+  color: #fff;
+  padding: 4px;
+  display: grid;
+  place-items: center;
+}
+.wx-music-card audio {
+  display: none;
+}
+
+/* ===== 微信输入栏：发送按钮 ===== */
+.ios18 .wechat-ui .skin-compose > .wx-compose-input {
+  height: 37px;
+  min-height: 37px;
+  border-radius: 4px;
+  background: #fff;
+  border: 0;
+  outline: none;
+  padding: 0 9px;
+  font-size: 16px;
+  color: #111;
+  flex: 1;
+  min-width: 0;
+}
+.ios18 .wechat-ui .skin-compose > .wx-compose-send {
+  background: #07c160;
+  color: #fff;
+  border: 0;
+  border-radius: 4px;
+  height: 37px;
+  min-height: 37px;
+  padding: 0 16px;
+  font-size: 15px;
+  flex: none;
+}
+
+/* ===== 微信：已拒絕通話記錄氣泡 ===== */
+.ios18 .wechat-ui .skin-bubble.wx-rejected-bubble {
+  background: #fff;
+  color: #111;
+  border-radius: 6px;
+  padding: 10px 14px;
+  min-height: 0;
+  max-width: none;
+  position: relative;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+}
+.ios18 .wechat-ui .skin-bubble.wx-rejected-bubble:before {
+  display: none;
+}
+.ios18 .wechat-ui .skin-bubble.wx-rejected-bubble:after {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: 14px;
+  width: 10px;
+  height: 10px;
+  background: #fff;
+  transform: rotate(45deg);
+  border-radius: 1px;
+}
+.wx-rejected-bubble-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 16px;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: #111;
+}
+.wx-rejected-bubble-inner svg {
+  flex: none;
+  color: #111;
 }

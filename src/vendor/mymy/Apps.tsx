@@ -24,11 +24,21 @@ import {
   Smile,
   Menu,
   Compass,
+  ChevronDown,
+  AtSign,
+  UserRoundPlus,
+  Clapperboard,
+  Link2,
+  Check,
+  BadgeCheck,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import type { SkinProps } from "../../AppSkins";
 import { Avatar, Media } from "../../skins/shared";
 import { useSkinState } from "../../skinState";
 import { makeItem, type Item } from "../../schema";
+import { IG_POSTS } from "./igPosts";
 import "./ui.css";
 import "./adapter.css";
 function grouped(items: Item[]) {
@@ -313,6 +323,20 @@ export function MymyKakao(p: SkinProps) {
     </div>
   );
 }
+/** 陳立農 Instagram 個人主頁資料（n30201，2018年4月及之前的帖子） */
+const IG_PROFILE = {
+  id: "n30201",
+  name: "陳立農",
+  avatar: "/images/instagram/avatar-cln.png",
+  posts: "1,070",
+  followers: "111.3万",
+  following: "27",
+  category: "歌手/乐队",
+  bio: "-傳奇星娛樂 A LEGEND STAR-",
+  bioAction: "查看翻譯",
+  link: "chenlinongwmt.lnk.to/GoingMyWay1和另1條",
+};
+
 export function MymyInstagram(p: SkinProps) {
   const [tab, setTab] = useSkinState<string>(p, "mymyTab", "主頁"),
     [liked, setLiked] = useSkinState<string[]>(p, "mymyLiked", []),
@@ -323,7 +347,53 @@ export function MymyInstagram(p: SkinProps) {
     [selected, setSelected] = useState<Item | null>(null),
     [story, setStory] = useState(0),
     [draft, setDraft] = useState(""),
-    [pop, setPop] = useState("");
+    [pop, setPop] = useState(""),
+    [igProfileTab, setIgProfileTab] = useState(0),
+    [igOpen, setIgOpen] = useState<number | null>(null),
+    [igSlides, setIgSlides] = useState<Record<number, number>>({}),
+    [igExpandeds, setIgExpandeds] = useState<Record<number, boolean>>({}),
+    [igLiked, setIgLiked] = useState<string[]>([]),
+    [igSaved, setIgSaved] = useState<string[]>([]),
+    [igLikedPop, setIgLikedPop] = useState<number | null>(null),
+    [igReelOpen, setIgReelOpen] = useState<number | null>(null),
+    // 每個 feed 影片的靜音狀態；預設 undefined = 有聲音
+    [igMuted, setIgMuted] = useState<Record<number, boolean>>({});
+  const igFeedRef = useRef<HTMLDivElement | null>(null);
+  const igSwipeX = useRef<number | null>(null);
+  const igReelTouchY = useRef<number | null>(null);
+  const igReelFrom = useRef<number | null>(null);
+  const igReelVideo = useRef<HTMLVideoElement | null>(null);
+  // 點九宮格進入詳情頁時，捲動定位到點開的那一則帖子（連續資訊流）
+  useEffect(() => {
+    if (igOpen === null) return;
+    const t = setTimeout(() => {
+      const feed = igFeedRef.current;
+      const node = feed?.querySelector(`[data-ig-post="${igOpen}"]`);
+      node?.scrollIntoView({ block: "start" });
+    }, 80);
+    return () => clearTimeout(t);
+  }, [igOpen]);
+  // 從 Reels 返回時，回到點進前的那一則帖子位置
+  useEffect(() => {
+    if (igReelOpen !== null) return;
+    const from = igReelFrom.current;
+    if (from === null) return;
+    const t = setTimeout(() => {
+      const feed = igFeedRef.current;
+      const node = feed?.querySelector(`[data-ig-post="${from}"]`);
+      node?.scrollIntoView({ block: "start" });
+    }, 90);
+    return () => clearTimeout(t);
+  }, [igReelOpen]);
+  // 進入 Reels 後取消靜音並播放（進入與滑動都是使用者手勢，容許有聲播放）
+  useEffect(() => {
+    if (igReelOpen === null) return;
+    const v = igReelVideo.current;
+    if (!v) return;
+    v.muted = false;
+    const t = setTimeout(() => { v.play().catch(() => {}); }, 30);
+    return () => clearTimeout(t);
+  }, [igReelOpen]);
   const posts = p.items.filter(
       (i) => i.folder !== "私信" && i.meta.story !== "true",
     ),
@@ -432,6 +502,370 @@ export function MymyInstagram(p: SkinProps) {
       <p className="igt">{i.time}</p>
     </article>
   );
+
+  // 全屏 Reels 播放畫面（點影片帖進入）：黑底、影片滿屏、右側豎排操作欄、底部文案與評論框
+  if (!selected && tab === "個人主頁" && igReelOpen !== null && IG_POSTS[igReelOpen]) {
+    const videoIds = IG_POSTS.map((x, i) => (!x.carousel && x.video ? i : -1)).filter((i) => i >= 0);
+    const pos = videoIds.indexOf(igReelOpen);
+    const g = IG_POSTS[igReelOpen];
+    const isLiked = igLiked.includes(String(igReelOpen));
+    const isSaved = igSaved.includes(String(igReelOpen));
+    const switchReel = (dir: number) => {
+      const next = pos + dir;
+      if (next < 0 || next >= videoIds.length) return;
+      const v = videoIds[next];
+      if (v !== undefined) setIgReelOpen(v);
+    };
+    return (
+      <div className="mymy-ui mymy-instagram" data-mymy="instagram">
+        <div className="igreel">
+          <div
+            className="igreel-stage"
+            onTouchStart={(e) => { igReelTouchY.current = e.touches[0].clientY; }}
+            onTouchEnd={(e) => {
+              if (igReelTouchY.current === null) return;
+              const dy = e.changedTouches[0].clientY - igReelTouchY.current;
+              igReelTouchY.current = null;
+              if (Math.abs(dy) < 50) return;
+              switchReel(dy < 0 ? 1 : -1);
+            }}
+          >
+            <video
+              key={g.video}
+              ref={igReelVideo}
+              src={g.video}
+              poster={g.img}
+              autoPlay
+              loop
+              playsInline
+              className="igreel-video"
+            />
+            {/* 頂部列 */}
+            <div className="igreel-top">
+              <button aria-label="返回" onClick={() => setIgReelOpen(null)}><ArrowLeft size={26} color="#fff" /></button>
+              <b>Reels</b>
+              <button aria-label="創建" onClick={() => setPop("創建")}><Plus size={26} color="#fff" /></button>
+            </div>
+            {/* 右側豎排操作欄 */}
+            <div className="igreel-rail">
+              <button aria-label="點讚" className={isLiked ? "liked" : ""} onClick={() => toggle(String(igReelOpen), igLiked, setIgLiked)}>
+                <Heart size={30} fill={isLiked ? "#ff3040" : "none"} color="#fff" strokeWidth={1.6} />
+                <span>{g.likes}</span>
+              </button>
+              <button aria-label="評論" onClick={() => setPop("查看全部 " + g.comments + " 則評論")}>
+                <MessageCircle size={30} color="#fff" strokeWidth={1.6} />
+                <span>{g.comments}</span>
+              </button>
+              <button aria-label="轉發" onClick={() => setPop("轉發")}>
+                <Repeat2 size={30} color="#fff" strokeWidth={1.6} />
+                <span>{g.reposts ?? "—"}</span>
+              </button>
+              <button aria-label="分享" onClick={() => setPop("分享")}>
+                <Send size={30} color="#fff" strokeWidth={1.6} />
+                <span>{g.shares ?? "—"}</span>
+              </button>
+              <button aria-label="收藏" onClick={() => { toggle(String(igReelOpen), igSaved, setIgSaved); setPop(isSaved ? "已取消收藏" : "已收藏"); }}>
+                <Bookmark size={30} color="#fff" strokeWidth={1.6} fill={isSaved ? "#fff" : "none"} />
+                <span>{isSaved ? "已收藏" : "收藏"}</span>
+              </button>
+              <div className="igreel-avatar"><img src={IG_PROFILE.avatar} alt="" /></div>
+            </div>
+            {/* 底部文案 */}
+            <div className="igreel-bottom">
+              <div className="igreel-owner">
+                <img src={IG_PROFILE.avatar} alt="" />
+                <b>{IG_PROFILE.id}</b>
+                <BadgeCheck size={14} fill="#3897f0" color="#fff" />
+              </div>
+              <p className="igreel-caption">{g.caption}</p>
+              <div className="igreel-comment" onClick={() => setPop("添加評論")}>添加評論…</div>
+            </div>
+          </div>
+          {pop && <div className="igp302-toast" onAnimationEnd={() => setPop("")}>{pop}</div>}
+        </div>
+      </div>
+    );
+  }
+
+  // n30201 真實貼文「連續資訊流」詳情頁：點九宮格後定位到該帖，所有帖子一則挨一則自然捲動
+  if (!selected && tab === "個人主頁" && igOpen !== null && IG_POSTS[igOpen]) {
+    return (
+      <div className="mymy-ui mymy-instagram" data-mymy="instagram">
+        <div className="igd">
+          <header className="igd-top">
+            <button aria-label="返回" onClick={() => setIgOpen(null)}><ArrowLeft /></button>
+            <div className="igd-user">
+              <img src={IG_PROFILE.avatar} alt="" />
+              <b>{IG_PROFILE.id}</b>
+            </div>
+            <button aria-label="更多" onClick={() => setPop("更多選項")}><MoreHorizontal /></button>
+          </header>
+
+          <div className="igd-feed" ref={igFeedRef}>
+            {IG_POSTS.map((g, n) => {
+              const media = g.carousel || [g.img];
+              const isVideo = !g.carousel && !!g.video;
+              const slide = igSlides[n] ?? 0;
+              const expanded = igExpandeds[n] ?? false;
+              const isLiked = igLiked.includes(String(n));
+              const isSaved = igSaved.includes(String(n));
+              const longText = g.caption.length > 60 || g.caption.split("\n").length > 3;
+              return (
+                <article className="igd-feed-post" data-ig-post={n} key={g.img}>
+                  <header className="igd-post-head">
+                    <div className="igd-post-user">
+                      <img src={IG_PROFILE.avatar} alt="" />
+                      <b>{IG_PROFILE.id}</b>
+                      <BadgeCheck className="igd-verified" size={15} fill="#3897f0" color="#fff" />
+                    </div>
+                    <button aria-label="更多" onClick={() => setPop("更多選項")}><Menu size={22} /></button>
+                  </header>
+
+                  <div
+                    className={`igd-media${isVideo ? " is-video" : ""}`}
+                    onClick={() => { if (isVideo) { igReelFrom.current = n; setIgReelOpen(n); } }}
+                    onDoubleClick={() => {
+                      if (isVideo) return;
+                      if (!isLiked) setIgLiked([...igLiked, String(n)]);
+                      setIgLikedPop(n);
+                    }}
+                    onTouchStart={(e) => { if (!isVideo && media.length > 1) igSwipeX.current = e.touches[0].clientX; }}
+                    onTouchEnd={(e) => {
+                      if (isVideo || media.length <= 1 || igSwipeX.current === null) return;
+                      const dx = e.changedTouches[0].clientX - igSwipeX.current;
+                      igSwipeX.current = null;
+                      if (Math.abs(dx) < 40) return;
+                      const next = dx < 0 ? slide + 1 : slide - 1;
+                      if (next >= 0 && next < media.length) setIgSlides({ ...igSlides, [n]: next });
+                    }}
+                  >
+                    {isVideo ? (
+                      <video
+                        key={g.video}
+                        src={g.video}
+                        poster={g.img}
+                        autoPlay
+                        muted={!!igMuted[n]}
+                        loop
+                        playsInline
+                        preload="auto"
+                        onCanPlay={(e) => {
+                          const v = e.currentTarget;
+                          // 預設有聲播放；若瀏覽器因自動播放策略阻止且有使用者互動，解靜音後重播
+                          if (!igMuted[n]) {
+                            v.muted = false;
+                            v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
+                          }
+                        }}
+                      />
+                    ) : (
+                      <img src={media[slide]} alt={g.date} />
+                    )}
+                    {media.length > 1 && !isVideo && (
+                      <div className="igd-dots">
+                        {media.map((_, i) => <span key={i} className={i === slide ? "on" : ""} />)}
+                      </div>
+                    )}
+                    {isVideo && (
+                      <button
+                        className="igd-sound-btn"
+                        aria-label={igMuted[n] ? "開啟聲音" : "靜音"}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const media = e.currentTarget.closest(".igd-media");
+                          const v = media?.querySelector("video") as HTMLVideoElement | null;
+                          const nextMuted = !igMuted[n];
+                          if (v) { v.muted = nextMuted; if (!nextMuted) v.play().catch(() => {}); }
+                          setIgMuted({ ...igMuted, [n]: nextMuted });
+                        }}
+                      >
+                        {igMuted[n] ? <VolumeX size={16} /> : <Volume2 size={16} />}
+                      </button>
+                    )}
+                    {igLikedPop === n && <Heart className="mymy-heart-pop" fill="white" onAnimationEnd={() => setIgLikedPop(null)} />}
+                  </div>
+
+                  <div className="igd-actions">
+                    <button aria-label="點讚" onClick={() => toggle(String(n), igLiked, setIgLiked)}>
+                      <Heart size={26} strokeWidth={1.8} fill={isLiked ? "#ff3040" : "none"} color={isLiked ? "#ff3040" : "currentColor"} />
+                      <span>{g.likes}</span>
+                    </button>
+                    <button aria-label="評論" onClick={() => setPop("查看全部 " + g.comments + " 則評論")}>
+                      <MessageCircle size={26} strokeWidth={1.8} />
+                      <span>{g.comments}</span>
+                    </button>
+                    <button aria-label="轉發" onClick={() => setPop("轉發")}>
+                      <Repeat2 size={26} strokeWidth={1.8} />
+                      <span>{g.reposts ?? "—"}</span>
+                    </button>
+                    <button aria-label="分享" onClick={() => setPop("分享")}>
+                      <Send size={26} strokeWidth={1.8} />
+                      <span>{g.shares ?? "—"}</span>
+                    </button>
+                    <button
+                      aria-label="收藏"
+                      aria-pressed={isSaved}
+                      className={isSaved ? "igd-saved" : ""}
+                      onClick={() => {
+                        toggle(String(n), igSaved, setIgSaved);
+                        setPop(isSaved ? "已取消收藏" : "已收藏");
+                      }}
+                    >
+                      <Bookmark size={26} strokeWidth={1.8} fill={isSaved ? "currentColor" : "none"} />
+                    </button>
+                  </div>
+
+                  <div className="igd-body">
+                    <p className="igd-caption">
+                      <b>{IG_PROFILE.id}</b>{" "}
+                      {longText && !expanded
+                        ? g.caption.split("\n").slice(0, 2).join("\n") + "…"
+                        : g.caption}
+                    </p>
+                    {longText && (
+                      <button className="igd-more" onClick={() => setIgExpandeds({ ...igExpandeds, [n]: !expanded })}>
+                        {expanded ? "收起" : "更多"}
+                      </button>
+                    )}
+                    <p className="igd-date">{g.date}</p>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          <nav className="igp302-nav">
+            <button aria-label="主頁" onClick={() => { setIgOpen(null); setTab("主頁"); setIgProfileTab(0); }}><Home size={27} strokeWidth={2} /></button>
+            <button aria-label="Reels" onClick={() => setPop("Reels")}><Clapperboard size={27} /></button>
+            <button aria-label="創建" onClick={() => setPop("創建")}><Plus size={29} strokeWidth={2} /></button>
+            <button aria-label="搜索" onClick={() => { setIgOpen(null); setTab("搜索"); }}><Search size={27} strokeWidth={2} /></button>
+            <button aria-label="個人主頁" className="on" onClick={() => setIgOpen(null)}><img src={IG_PROFILE.avatar} alt="" /></button>
+          </nav>
+          {pop && <div className="igp302-toast" onAnimationEnd={() => setPop("")}>{pop}</div>}
+        </div>
+      </div>
+    );
+  }
+
+  // 陳立農個人主頁（n30201）：照 p3 排版 + p2 資料，n30201 真實帖子九宮格
+  if (!selected && tab === "個人主頁") {
+    const pfTabs = [
+      { icon: <Grid size={24} strokeWidth={2.6} />, label: "帖子" },
+      { icon: <Clapperboard size={24} />, label: "Reels" },
+      { icon: <Repeat2 size={25} />, label: "轉發" },
+      { icon: <UserRoundPlus size={24} />, label: "標記" },
+    ];
+    return (
+      <div className="mymy-ui mymy-instagram" data-mymy="instagram">
+        <div className="ig ig-profile-30201">
+          <div className="igp302-body">
+            <header className="igp302-top">
+              <button className="igp302-plus" aria-label="新建帖子" onClick={() => setPop("新增")}>
+                <Plus size={30} strokeWidth={1.8} />
+              </button>
+              <button className="igp302-id" aria-label="切換帳號">
+                {IG_PROFILE.id}
+                <ChevronDown size={17} strokeWidth={2.4} />
+              </button>
+              <div className="igp302-top-right">
+                <button aria-label="Threads"><AtSign size={26} strokeWidth={2} /></button>
+                <button aria-label="選單"><Menu size={28} strokeWidth={2} /></button>
+              </div>
+            </header>
+
+            <div className="igp302-info">
+              <div className="igp302-avatar-row">
+                <div className="igp302-avatar-wrap">
+                  <button className="igp302-note" aria-label="便簽" onClick={() => setPop("便簽")}>便簽…</button>
+                  <img className="igp302-avatar" src={IG_PROFILE.avatar} alt={IG_PROFILE.name} />
+                  <button className="igp302-avatar-add" aria-label="新增精選" onClick={() => setPop("新增精選")}>
+                    <Plus size={18} strokeWidth={2.6} />
+                  </button>
+                </div>
+                <div className="igp302-stats">
+                  <div className="igp302-stat"><b>{IG_PROFILE.posts}</b><span>帖子</span></div>
+                  <div className="igp302-stat"><b>{IG_PROFILE.followers}</b><span>粉絲</span></div>
+                  <div className="igp302-stat"><b>{IG_PROFILE.following}</b><span>關注</span></div>
+                </div>
+              </div>
+
+              <div className="igp302-bio">
+                <p className="igp302-name">{IG_PROFILE.name}</p>
+                <p className="igp302-category">{IG_PROFILE.category}</p>
+                <p className="igp302-bio-text">{IG_PROFILE.bio}</p>
+                <p className="igp302-bio-action">{IG_PROFILE.bioAction}</p>
+                <p className="igp302-link"><Link2 size={15} />{IG_PROFILE.link}</p>
+              </div>
+
+              <div className="igp302-actions">
+                <button className="igp302-banner" onClick={() => setPop("添加橫幅")}>
+                  <Plus size={17} /> 添加橫幅
+                </button>
+                <div className="igp302-btns">
+                  <button className="igp302-btn-main" onClick={() => setPop("編輯主頁")}>編輯主頁</button>
+                  <button className="igp302-btn-main" onClick={() => setPop("分享主頁")}>分享主頁</button>
+                  <button className="igp302-btn-icon" aria-label="尋找 Friends" onClick={() => setPop("尋找朋友")}>
+                    <UserRoundPlus size={22} />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="igp302-tabs">
+              {pfTabs.map((t, n) => (
+                <button
+                  key={t.label}
+                  aria-label={t.label}
+                  className={igProfileTab === n ? "on" : ""}
+                  onClick={() => setIgProfileTab(n)}
+                >
+                  {t.icon}
+                </button>
+              ))}
+            </div>
+
+            <div className="igp302-grid">
+              {igProfileTab === 0 ? (
+                <>
+                  {IG_POSTS.map((g, n) => {
+                    const multi = !!g.carousel || !!g.video;
+                    return (
+                      <button
+                        key={g.img}
+                        aria-label={g.date}
+                        className={multi ? "multi" : ""}
+                        onClick={() => setIgOpen(n)}
+                      >
+                        <img src={g.img} alt={g.date} />
+                      </button>
+                    );
+                  })}
+                  <div className="igp302-grid-end">
+                    <div className="igp302-end-icon"><Check size={22} strokeWidth={3} /></div>
+                    <span>你已看完全部帖子</span>
+                  </div>
+                </>
+              ) : (
+                <p className="igp302-empty">暫無{pfTabs[igProfileTab].label}</p>
+              )}
+            </div>
+          </div>
+
+          <nav className="igp302-nav">
+            <button aria-label="主頁" onClick={() => { setTab("主頁"); setIgProfileTab(0); }}><Home size={27} strokeWidth={2} /></button>
+            <button aria-label="Reels" onClick={() => setPop("Reels")}><Clapperboard size={27} /></button>
+            <button aria-label="創建" onClick={() => setPop("創建")}><Plus size={29} strokeWidth={2} /></button>
+            <button aria-label="搜索" onClick={() => setTab("搜索")}><Search size={27} strokeWidth={2} /></button>
+            <button aria-label="個人主頁" className="on"><img src={IG_PROFILE.avatar} alt="" /></button>
+          </nav>
+        </div>
+        {pop && (
+          <div className="igp302-toast" onAnimationEnd={() => setPop("")}>{pop}</div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="mymy-ui mymy-instagram" data-mymy="instagram">
       <div className="ig">

@@ -7,51 +7,6 @@
   flex-direction: column;
   color: #fff;
 }
-.image-viewer-top {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 62px 14px 12px;
-  background: linear-gradient(#000c, transparent);
-}
-.image-viewer-index {
-  font-size: 13px;
-  font-weight: 600;
-  color: #fff;
-  white-space: nowrap;
-}
-.image-viewer-author {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-}
-.image-viewer-author .catalog-avatar {
-  width: 30px;
-  height: 30px;
-  flex: none;
-}
-.image-viewer-author strong {
-  font-size: 13px;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.image-viewer-top-actions {
-  margin-left: auto;
-  display: flex;
-  gap: 12px;
-}
-.image-viewer-top-actions button {
-  color: #fff;
-  padding: 2px;
-}
 .image-viewer-stage {
   flex: 1;
   display: flex;
@@ -67,60 +22,25 @@
   user-select: none;
   -webkit-user-drag: none;
 }
-.image-viewer-pill {
-  position: absolute;
-  bottom: 74px;
-  left: 14px;
-  z-index: 2;
-  background: #ffffff2b;
-  color: #fff;
-  font-size: 11px;
-  padding: 7px 12px;
-  border-radius: 999px;
-  backdrop-filter: blur(6px);
-}
-.image-viewer-bottom {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  padding: 10px 14px 22px;
-  background: linear-gradient(transparent, #000c);
-}
-.image-viewer-collapse {
-  color: #fff;
-  background: #ffffff2b;
-  border-radius: 50%;
-  width: 34px;
-  height: 34px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-.image-viewer-actions {
-  margin-left: auto;
-  display: flex;
-  gap: 22px;
-}
-.image-viewer-actions button {
-  color: #fff;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  transition: transform 0.12s;
-}
-.image-viewer-actions button:active {
-  transform: scale(1.2);
-}
-.image-viewer-actions button.liked,
-.image-viewer-actions button.interacted {
-  color: #f91880;
-}
 .image-viewer.is-closing {
   opacity: 0;
   transition: opacity 0.22s ease;
+}
+.image-viewer-back {
+  position: absolute;
+  top: 48px;
+  left: 10px;
+  z-index: 2;
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.38);
+  color: #fff;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }

@@ -1,4 +1,5 @@
-import { AudioPlayer, useTrack } from "../audio";
+import { AudioPlayer, useTrack, type AudioControl } from "../audio";
+import { useNowPlaying } from "../nowPlaying";
 import { useSkinState } from "../skinState";
 import {
   AtSign,
@@ -15,8 +16,11 @@ import {
   Maximize2,
   Menu,
   MessageCircle,
+  Mic,
+  MoreVertical,
   MonitorPlay,
   Music,
+  Pause,
   Play,
   Plus,
   Search,
@@ -44,8 +48,10 @@ import {
 import { safeMedia, type Item } from "../schema";
 import {
   PausingVideo,
+  pauseAllMedia,
   releaseMedia,
   requestPlay,
+  resumeAllMedia,
   setMediaActive,
 } from "./shared";
 import {
@@ -117,49 +123,58 @@ function useFeedPager(
     let locked = false;
     let wheelLock = false;
     let timer: number | null = null;
+    // 一直關閉 CSS 吸附，滾動位置完全由 JS 按頁精確控制，避免原生慣性+吸附與
+    // 自定義翻頁疊加導致「一滑跳兩頁」。
+    const prevSnap = el.style.scrollSnapType;
+    el.style.scrollSnapType = "none";
     const finish = () => {
-      el.style.scrollSnapType = "";
       locked = false;
       if (timer !== null) window.clearTimeout(timer);
       timer = null;
       el.removeEventListener("scrollend", finish);
     };
+    const h = () => el.clientHeight || 1;
+    const pageIndex = () => Math.max(0, Math.round(el.scrollHeight / h()) - 1);
     const flip = (target: number) => {
       locked = true;
-      el.style.scrollSnapType = "none";
-      el.scrollTo({ top: target * el.clientHeight, behavior: "smooth" });
+      const top = target * h();
+      el.scrollTo({ top, behavior: "smooth" });
       el.addEventListener("scrollend", finish);
-      // scrollend 兼容兜底
-      timer = window.setTimeout(finish, 700);
+      // scrollend 兼容兜底：動畫時長之上再留一點餘量
+      timer = window.setTimeout(finish, 800);
     };
-    const pageIndex = () =>
-      Math.max(0, Math.round((el.scrollHeight - el.clientHeight) / el.clientHeight));
     const onStart = (e: TouchEvent) => {
       if (locked) return;
-      startY = e.touches[0].clientY;
-      startX = e.touches[0].clientX;
+      const t = e.touches[0];
+      if (!t) return;
+      startY = t.clientY;
+      startX = t.clientX;
+      // 鎖定目前的實際頁（scrollTop 一定是 h() 的整數倍）
       startTop = el.scrollTop;
       moved = false;
     };
     const onMove = (e: TouchEvent) => {
-      if (locked) {
-        e.preventDefault();
-        return;
-      }
-      if (moved) return;
-      const y = e.touches[0].clientY;
-      const dy = startY - y;
-      const dx = e.touches[0].clientX - startX;
-      // 橫向滑動（圖集翻照片）交給原生橫滑
-      if (Math.abs(dx) > Math.abs(dy)) return;
+      const t = e.touches[0];
+      if (!t) return;
+      const dy = startY - t.clientY;
+      const dx = t.clientX - startX;
+      // 橫向滑動（圖集翻照片）交給原生橫滑，不攔截
+      if (!moved && Math.abs(dx) > Math.abs(dy)) return;
+      // 縱向：全程阻止原生滾動，只認我们自己的分頁
+      e.preventDefault();
+      if (locked || moved) return;
       if (Math.abs(dy) > 45) {
         moved = true;
-        e.preventDefault();
-        const idx = Math.round(startTop / el.clientHeight);
+        const idx = Math.round(startTop / h());
         const target = Math.max(0, Math.min(pageIndex(), dy > 0 ? idx + 1 : idx - 1));
         if (target !== idx) flip(target);
         else finish();
       }
+    };
+    const onEnd = () => {
+      // 手勢結束但未觸發翻頁（小幅滑動）：回到當前頁，保持對齊
+      if (!locked && !moved) el.scrollTo({ top: Math.round(el.scrollTop / h()) * h(), behavior: "smooth" });
+      moved = false;
     };
     const onWheel = (e: WheelEvent) => {
       if (Math.abs(e.deltaY) < 4) return;
@@ -169,7 +184,7 @@ function useFeedPager(
       window.setTimeout(() => {
         wheelLock = false;
       }, 450);
-      const idx = Math.round(el.scrollTop / el.clientHeight);
+      const idx = Math.round(el.scrollTop / h());
       const target = Math.max(
         0,
         Math.min(pageIndex(), e.deltaY > 0 ? idx + 1 : idx - 1),
@@ -178,10 +193,13 @@ function useFeedPager(
     };
     el.addEventListener("touchstart", onStart, { passive: true });
     el.addEventListener("touchmove", onMove, { passive: false });
+    el.addEventListener("touchend", onEnd, { passive: true });
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => {
+      el.style.scrollSnapType = prevSnap;
       el.removeEventListener("touchstart", onStart);
       el.removeEventListener("touchmove", onMove);
+      el.removeEventListener("touchend", onEnd);
       el.removeEventListener("wheel", onWheel);
       if (timer !== null) window.clearTimeout(timer);
     };
@@ -330,92 +348,177 @@ function TrackPlayer({  item,
   );
 }
 export function SpotifySkin(p: Props) {
-  const { tab, setTab, q, setQ, items } = useContent(p, "首頁");
-  const [playlist, setPlaylist] = useState(""),
-    [track, setTrack] = useTrack(p, items);
-  const list = playlist
-    ? items.filter((i) => (i.folder || "我的音樂") === playlist)
-    : items;
+  const { items } = useContent(p, "首頁");
+  const [track, setTrack] = useTrack(p, items);
+  const [nav, setNav] = useState("首頁");
+  const [filter, setFilter] = useState("全部");
+  const audioRef = useRef<AudioControl | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [playSeq, setPlaySeq] = useState(0);
+  const playTrack = (i: Item | undefined) => {
+    if (!i) return;
+    setTrack(i);
+    setPlaySeq((n) => n + 1);
+  };
+  // 注册切歌导航给灵动岛菜单
+  const { registerNav } = useNowPlaying();
+  useEffect(() => {
+    if (!items.length) return;
+    const step = (dir: number) => {
+      const cur = Math.max(0, items.findIndex((i) => i.id === track?.id));
+      playTrack(items[(cur + dir + items.length) % items.length]);
+    };
+    registerNav({ next: () => step(1), prev: () => step(-1) });
+    return () => registerNav(null);
+  }, [items, track?.id, registerNav]);
+  const filters = ["全部", "音乐", "播客", "有声书"];
+  const coverColors = ["#8a5a4a", "#b5764e", "#7a6a55", "#9c6b3f", "#6d5a48", "#a06a52"];
+  const cover = (n: number, size = 44, item?: Item) => {
+    const src = item ? safeMedia(meta(item, "cover")) : "";
+    return (
+      <span
+        className="sp-cover"
+        style={{
+          width: size,
+          height: size,
+          background: src
+            ? undefined
+            : `linear-gradient(135deg, ${coverColors[n % coverColors.length]}, #d8b48a)`,
+        }}
+      >
+        {src ? <img src={src} alt="" /> : <Music size={Math.round(size * 0.4)} />}
+      </span>
+    );
+  };
   return (
-    <div className="catalog-skin spotify-ui">
-      <Header p={p} />
-      <div className="catalog-scroll">
-        <div className="spotify-heading">
-          <Avatar name={p.owner ?? "我"} />
-          <button
-            className={tab === "首頁" ? "selected" : ""}
-            onClick={() => setTab("首頁")}
-          >
-            音樂
-          </button>
-          <button
-            className={tab === "音樂庫" ? "selected" : ""}
-            onClick={() => setTab("音樂庫")}
-          >
-            音樂庫
-          </button>
-        </div>
-        {tab === "搜索" && <SearchBox value={q} set={setQ} />}
-        <h1>{playlist || (tab === "音樂庫" ? "音樂庫" : "為你收藏")}</h1>
-        {!playlist && (
-          <div className="spotify-playlists">
-            {groupItems(items, "我的音樂").map((g) => (
-              <button key={g} onClick={() => setPlaylist(g)}>
-                <Music size={29} />
-                <strong>{g}</strong>
+    <div className="catalog-skin spotify-ui sp-home">
+      <div className="catalog-scroll sp-scroll">
+        <div className="sp-toprow">
+          <span className="sp-avatar">V</span>
+          <div className="sp-filters">
+            {filters.map((f) => (
+              <button
+                key={f}
+                className={filter === f ? "selected" : ""}
+                onClick={() => setFilter(f)}
+              >
+                {f}
               </button>
             ))}
           </div>
-        )}
-        {playlist && (
-          <button className="playlist-back" onClick={() => setPlaylist("")}>
-            返回全部音樂
-          </button>
-        )}
-        <div className="spotify-tracks">
-          {list.map((i, n) => (
-            <button
-              key={i.id}
-              onClick={() => {
-                setTrack(i);
-              }}
-            >
-              <span>{n + 1}</span>
-              <div>
-                <strong>{i.title}</strong>
-                <small>
-                  {i.sender} · {meta(i, "album")}
-                </small>
-              </div>
-              <small>{meta(i, "duration")}</small>
+        </div>
+        <p className="sp-subtitle">体验根据你的音乐品味打造的专属歌单</p>
+        <h1 className="sp-title">开始收听</h1>
+        <div className="sp-listen">
+          {items.map((i, n) => {
+            const active = track?.id === i.id;
+            return (
+              <button
+                key={i.id}
+                className={`sp-listen-item${active ? " active" : ""}`}
+                onClick={() => playTrack(i)}
+              >
+                {cover(n, 44, i)}
+                <span className="sp-listen-info">
+                  <strong>{i.title}</strong>
+                  <small>{i.sender}</small>
+                </span>
+                {active ? (
+                  <span className="sp-eq"><i /><i /><i /></span>
+                ) : (
+                  <span className="sp-dots">⋮</span>
+                )}
+                {active && <Check size={17} className="sp-checked" />}
+              </button>
+            );
+          })}
+        </div>
+        <div className="sp-section-title">你关注的艺人创作的专辑</div>
+        <div className="sp-albums">
+          {[
+            { name: "无数", src: "/images/spotify/xue-wushu.jpg" },
+            { name: "怪咖", src: "/images/spotify/xue-guaika.jpg" },
+            { name: "天外来物", src: "/images/spotify/xue-tianwailaiwu.jpg" },
+          ].map((album) => (
+            <div className="sp-album-nointeract" key={album.name}>
+              <span className="sp-album-cover">
+                <span className="sp-cover" style={{ width: 118, height: 118 }}>
+                  <img src={album.src} alt="" />
+                </span>
+              </span>
+              <strong>{album.name}</strong>
+              <small>薛之谦</small>
+            </div>
+          ))}
+        </div>
+        <div className="sp-section-title">今日推荐</div>
+        <div className="sp-recs">
+          {items.map((i, n) => (
+            <button key={i.id} onClick={() => playTrack(i)}>
+              {cover(n + 2, 100, i)}
+              <strong>{meta(i, "album")}</strong>
+              <small>{i.sender}</small>
             </button>
           ))}
         </div>
-        <Empty items={list} />
       </div>
-      {track && (
-        <TrackPlayer
-          item={track}
-          p={p}
-          onNext={() =>
-            setTrack(
-              items[
-                (items.findIndex((i) => i.id === track.id) + 1) % items.length
-              ],
-            )
-          }
-        />
+      {items.length > 0 && (
+        <div className="sp-miniplayer">
+          {cover(0, 38, track ?? items[0])}
+          <div className="sp-miniplayer-info">
+            <strong>{track?.title ?? items[0].title}</strong>
+            <small>{track?.sender ?? items[0].sender}</small>
+          </div>
+          <span className="sp-mini-device">▣</span>
+          <Check size={18} className="sp-mini-check" />
+          <button
+            className="sp-mini-pause"
+            aria-label="暂停/播放"
+            onClick={() => audioRef.current?.toggle()}
+          >
+            {playing ? (
+              <Pause size={19} fill="currentColor" />
+            ) : (
+              <Play size={19} fill="currentColor" />
+            )}
+          </button>
+          <AudioPlayer
+            p={p}
+            item={track ?? items[0]}
+            controlRef={audioRef}
+            autoPlayKey={playSeq}
+            onPlayStateChange={setPlaying}
+          />
+        </div>
       )}
-      <Tabs
-        tabs={["首頁", "搜索", "音樂庫"]}
-        value={tab}
-        set={(t) => {
-          setTab(t);
-          setPlaylist("");
-        }}
-        icons={[<Home />, <Search />, <Music />]}
-      />
+      <nav className="sp-bottomnav">
+        {[
+          { key: "首頁", label: "主页", icon: <Home size={21} /> },
+          { key: "搜索", label: "搜索", icon: <Search size={21} /> },
+          { key: "音乐库", label: "音乐库", icon: <Music size={21} /> },
+          { key: "Premium", label: "Premium", icon: <SpotifyIcon /> },
+          { key: "创建", label: "创建", icon: <Plus size={23} /> },
+        ].map((t) => (
+          <button
+            key={t.key}
+            className={nav === t.key ? "selected" : ""}
+            onClick={() => setNav(t.key)}
+          >
+            {t.icon}
+            <small>{t.label}</small>
+          </button>
+        ))}
+      </nav>
     </div>
+  );
+}
+
+function SpotifyIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true">
+      <circle cx="12" cy="12" r="11" fill="currentColor" />
+      <path d="M6.5 9.2c4.2-1.2 8.6-.6 12 1.5M7 12.3c3.5-.9 7.2-.4 10 1.3M7.6 15.3c2.9-.7 5.9-.3 8.2 1.1" stroke="#111" strokeWidth="1.5" strokeLinecap="round" fill="none" />
+    </svg>
   );
 }
 export function NeteaseSkin(p: Props) {
@@ -647,6 +750,38 @@ function VerticalVideo({
   const tapRef = useRef<{ t: number } | null>(null);
   const burstTimer = useRef<number | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  // 桌面鼠标拖动图集：原生 overflow-x 只响应触摸，鼠标需手动驱动 scrollLeft
+  const dragRef = useRef<{ x: number; left: number; active: boolean; moved: boolean } | null>(null);
+  const onTrackPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse") return;
+    const el = trackRef.current;
+    if (!el) return;
+    dragRef.current = { x: e.clientX, left: el.scrollLeft, active: true, moved: false };
+    el.setPointerCapture(e.pointerId);
+  };
+  const onTrackPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = dragRef.current;
+    const el = trackRef.current;
+    if (!d?.active || !el) return;
+    const dx = e.clientX - d.x;
+    if (Math.abs(dx) > 4) d.moved = true;
+    el.scrollLeft = d.left - dx;
+    e.preventDefault();
+  };
+  const onTrackPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = dragRef.current;
+    if (!d?.active) return;
+    d.active = false;
+    const el = trackRef.current;
+    if (el) {
+      el.releasePointerCapture?.(e.pointerId);
+      // 拖動後吸附到最近一張
+      const idx = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
+      el.scrollTo({ left: idx * el.clientWidth, behavior: "smooth" });
+    }
+    if (d.moved) tapRef.current = null; // 拖動不觸發雙擊點讚
+  };
   useEffect(
     () => () => {
       if (burstTimer.current) window.clearTimeout(burstTimer.current);
@@ -689,6 +824,12 @@ function VerticalVideo({
       {vSrc ? (
         <PausingVideo
           src={vSrc}
+          className={
+            item.id === "dy-jcc-0902" ||
+            item.id === "dy-cln-p2"
+              ? "dy-video-contain"
+              : ""
+          }
           loop
           autoStart
           playsInline
@@ -702,7 +843,15 @@ function VerticalVideo({
       ) : photos.length ? (
         <div className="dy-photo-stage" ref={stageRef} onPointerUp={onPhotoTap}>
           {musicSrc && <PhotoBgm src={musicSrc} stage={stageRef} />}
-          <div className="dy-photo-track" onScroll={onTrackScroll}>
+          <div
+            className="dy-photo-track"
+            ref={trackRef}
+            onScroll={onTrackScroll}
+            onPointerDown={onTrackPointerDown}
+            onPointerMove={onTrackPointerMove}
+            onPointerUp={onTrackPointerUp}
+            onPointerCancel={onTrackPointerUp}
+          >
             {photos.map((src, i) => (
               <img
                 key={i}
@@ -809,31 +958,49 @@ function VerticalVideo({
   );
 }
 /** 抖音搜索頁（對照真實抖音：搜索框 + 歷史搜索 + 猜你想看 + 視頻卡片瀑布流） */
-function DouyinSearch({
-  items,
-  onClose,
-  onOpen,
-}: {
-  items: Item[];
-  onClose: () => void;
-  onOpen: (item: Item) => void;
-}) {
-  // 歷史搜索記錄（用戶指定：保留繁體原文）
+function DouyinSearch({ onClose }: { onClose: () => void }) {
+  // 歷史搜索記錄（用戶指定：保留原文）
   const history = [
+    "公仔收藏室佈置",
+    "公仔展示櫃推薦",
+    "金鏟鏟之戰陣容推薦",
+    "手串怎麼盤比較漂亮",
     "釣魚穿什麼比較不會曬黑",
-    "海嗣貓",
-    "露營裝備",
-    "王彥霖",
-    "微縮造景",
+    "烏龜的蛋怎麼孵化",
+  ];
+  //「猜你想看」推薦詞：繁體，兩列排列
+  const suggestWords = [
+    "路亞",
+    "電影推薦",
+    "擬餌收藏展示",
     "野生動物",
+    "異寵",
+    "戶外露營帳篷",
+    "民謠歌曲現場",
+    "釣魚空軍合集",
+  ];
+  //「猜你想看」下的兩張固定卡片：照截圖一比一，不聯動推薦流、不交互
+  const searchCards = [
+    {
+      cover: "/images/douyin/search-card-fish.jpg",
+      title: "还没有从兴奋中缓过来，竟又偶遇巨翘",
+      author: "海边的阿哲",
+      avatar: "/images/douyin/avatar-tang.jpg",
+      likes: "9424",
+    },
+    {
+      cover: "/images/douyin/search-card-concert.jpg",
+      title: "🐰",
+      author: "兔子不睡觉",
+      avatar: "/images/douyin/avatar-fw-vivi.jpg",
+      likes: "3.7万",
+    },
   ];
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState(false);
   const [cleared, setCleared] = useState(false);
   const [sub, setSub] = useState("猜你想看");
   const shownHistory = cleared ? [] : expanded ? history : history.slice(0, 6);
-  // 用現有作品封面做瀑布流卡片（跳過無封面的圖集）
-  const cards = items.filter((i) => safeMedia(meta(i, "videoCover")));
   return (
     <div className="dy-search-page">
       <div className="dy-search-head">
@@ -843,7 +1010,7 @@ function DouyinSearch({
         <label className="dy-search-box">
           <input
             aria-label="搜索"
-            placeholder="搜索"
+            placeholder="宠物猪"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -866,37 +1033,54 @@ function DouyinSearch({
         </button>
       </div>
       <div className="dy-search-body">
+        {/* 歷史搜索：兩列詞，末行右側為「展開更多歷史」與刪除 */}
         {shownHistory.length > 0 && (
-          <div className="dy-search-section">
-            <div className="dy-search-section-head">
-              <span>歷史搜索</span>
-              <div className="dy-search-history-tools">
-                <button onClick={() => setExpanded((v) => !v)}>
-                  {expanded ? "收起" : "展開更多歷史"}
-                  <ChevronLeft
-                    size={13}
-                    style={{ transform: expanded ? "rotate(90deg)" : "rotate(-90deg)" }}
-                  />
-                </button>
-                <button
-                  aria-label="刪除歷史"
-                  onClick={() => setCleared(true)}
-                >
-                  <Trash2 size={15} />
-                </button>
-              </div>
-            </div>
+          <div className="dy-search-section dy-search-history">
             <div className="dy-search-history-grid">
               {shownHistory.map((h) => (
                 <button key={h} onClick={() => setQuery(h)}>
                   {h}
                 </button>
               ))}
+              <div className="dy-search-history-foot">
+                <button
+                  className="dy-search-expand"
+                  onClick={() => setExpanded((v) => !v)}
+                >
+                  {expanded ? "收起" : "展开更多历史"}
+                  <ChevronLeft
+                    size={13}
+                    style={{ transform: expanded ? "rotate(90deg)" : "rotate(-90deg)" }}
+                  />
+                </button>
+                <button
+                  className="dy-search-trash"
+                  aria-label="刪除歷史"
+                  onClick={() => setCleared(true)}
+                >
+                  <Trash2 size={16} />
+                </button>
+              </div>
             </div>
           </div>
         )}
+
+        {/* 猜你想看推薦詞區（圈選區塊）：兩列詞 + 右側豎排三點 */}
+        <div className="dy-search-section dy-search-suggest">
+          <div className="dy-search-suggest-grid">
+            {suggestWords.map((w) => (
+              <button key={w} onClick={() => setQuery(w)}>
+                {w}
+              </button>
+            ))}
+          </div>
+          <button className="dy-search-suggest-more" aria-label="更多">
+            <MoreVertical size={18} />
+          </button>
+        </div>
+
         <div className="dy-search-tabs">
-          {["猜你想看", "抖音熱榜", "直播榜", "團購榜"].map((t) => (
+          {["猜你想看", "抖音热榜", "台北榜", "直播榜", "团购榜"].map((t) => (
             <button
               key={t}
               className={sub === t ? "selected" : ""}
@@ -907,28 +1091,29 @@ function DouyinSearch({
           ))}
         </div>
         <div className="dy-search-grid">
-          {cards.map((i) => {
-            const cover = safeMedia(meta(i, "videoCover"));
-            const likes = Number(i.likes) || 0;
-            return (
-              <button
-                className="dy-search-card"
-                key={i.id}
-                onClick={() => onOpen(i)}
-              >
-                <div className="dy-search-card-cover">
-                  <img src={cover} alt="" />
-                  {meta(i, "video") && <Play size={18} fill="#fff" />}
-                </div>
-                <p>{i.body || i.title}</p>
-                <small>
-                  <Heart size={12} /> {fmtCount(likes)}
-                </small>
-              </button>
-            );
-          })}
+          {searchCards.map((c) => (
+            <div className="dy-search-card" key={c.title}>
+              <div className="dy-search-card-cover">
+                <img src={c.cover} alt="" />
+              </div>
+              <p className="dy-search-card-title">{c.title}</p>
+              <div className="dy-search-card-foot">
+                <span className="dy-search-card-author">
+                  <img className="dy-search-card-avatar" src={c.avatar} alt="" />
+                  <span className="dy-search-card-name">{c.author}</span>
+                </span>
+                <span className="dy-search-card-likes">
+                  <Heart size={13} /> {c.likes}
+                </span>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
+      {/* 右下角語音搜索懸浮鈕 */}
+      <button className="dy-search-mic" aria-label="語音搜索">
+        <Mic size={24} />
+      </button>
     </div>
   );
 }
@@ -938,15 +1123,16 @@ export function DouyinSkin(p: Props) {
   const [cmItem, setCmItem] = useState<Item | null>(null);
   const [openIdx, setOpenIdx] = useState<number | null>(null);
   const [showSearch, setShowSearch] = useState(false);
-  const [searchItem, setSearchItem] = useState<Item | null>(null);
   const feedRef = useRef<HTMLDivElement | null>(null);
   const playerRef = useRef<HTMLDivElement | null>(null);
   useFeedPager(feedRef, tab !== "我");
   useFeedPager(playerRef, openIdx !== null);
-  // 「我的作品」只在個人主頁展示，不進推薦/關注信息流
+  // 「我的作品」只在個人主頁展示；「關注」博主的視頻只在關注頁展示，都不進推薦流
   const list = (
     tab === "推薦" ? items : items.filter((i) => i.folder === tab)
-  ).filter((i) => i.folder !== "我的作品");
+  ).filter(
+    (i) => i.folder !== "我的作品" && !(tab === "推薦" && i.folder === "關注"),
+  );
   const myItems = items.filter((i) => i.folder === "我的作品");
   // 個人主頁順序：置頂在前
   const ordered = [
@@ -963,6 +1149,11 @@ export function DouyinSkin(p: Props) {
     }, 30);
     return () => window.clearTimeout(t);
   }, [openIdx]);
+  // 打開搜索頁：暫停背景視頻/圖集聲音；關閉後恢復視口內那條
+  useEffect(() => {
+    if (showSearch) pauseAllMedia();
+    else resumeAllMedia();
+  }, [showSearch]);
   return (
     <div className="catalog-skin douyin-ui">
       <Header p={p} />
@@ -996,6 +1187,7 @@ export function DouyinSkin(p: Props) {
               p={p}
               item={i}
               onComments={setCmItem}
+              hideFollow={tab !== "推薦"}
             />
           ))}
           <Empty items={list} />
@@ -1032,28 +1224,7 @@ export function DouyinSkin(p: Props) {
       {cmItem && (
         <DouyinComments item={cmItem} onClose={() => setCmItem(null)} />
       )}
-      {showSearch && (
-        <DouyinSearch
-          items={items}
-          onClose={() => setShowSearch(false)}
-          onOpen={(i) => {
-            setShowSearch(false);
-            setSearchItem(i);
-          }}
-        />
-      )}
-      {searchItem && (
-        <div className="dy-me-player">
-          <button
-            className="dy-me-back"
-            aria-label="返回搜索"
-            onClick={() => setSearchItem(null)}
-          >
-            <ChevronLeft size={28} />
-          </button>
-          <VerticalVideo p={p} item={searchItem} onComments={setCmItem} />
-        </div>
-      )}
+      {showSearch && <DouyinSearch onClose={() => setShowSearch(false)} />}
       <Tabs
         tabs={["推薦", "關注", "我"]}
         value={tab}

@@ -19,41 +19,27 @@ let rcSeq = Math.max(
     .map((c) => c.id),
 );
 let inWeibo = true;
-let exitAt = 0;
-/** 用户上滑/点击关掉弹窗后，在此时间点之前一律静默 */
-let silencedUntil = 0;
-/** 上滑关掉弹窗后：本次离开微博期间不再弹任何微博消息，直到重新进入微博 */
-let muted = false;
-/** 退出微博后的静默冷却（30 秒内不弹任何微博消息） */
-const EXIT_COOLDOWN = 30000;
+/** 用户上滑/点击关掉弹窗后：永久静默，之后不再弹任何微博弹窗 */
+let mutedForever = false;
 const listeners = new Set<() => void>();
 
 /** 由 Phone 在切换 App 时同步：当前是否在微博内 */
 export function setStormInWeibo(v: boolean) {
-  if (inWeibo && !v) exitAt = performance.now();
-  // 回到微博：解除上滑静默
-  if (v) {
-    silencedUntil = 0;
-    muted = false;
-  }
   inWeibo = v;
 }
 export const isInWeibo = () => inWeibo;
-/** 用户上滑/点击关掉弹窗：本次离开微博期间不再弹任何微博消息 */
+/** 用户上滑/点击关掉弹窗：永久静默，之后再无任何微博弹窗 */
 export function silenceWeiboNotifs() {
-  silencedUntil = performance.now() + EXIT_COOLDOWN;
-  muted = true;
+  mutedForever = true;
+  // 同时停掉点赞风暴，避免其继续推送评论/点赞弹窗
+  stopOwnerLikeStorm();
 }
-/** 是否已被用户上滑静音（微博外有效） */
-export const isWeiboMuted = () => muted && !inWeibo;
-/** 还需静默多久（毫秒），0 表示可以弹窗 */
+/** 是否已被用户上滑永久静音 */
+export const isWeiboMuted = () => mutedForever;
+/** 永久静默后返回正数，使所有弹窗路径都不再推送 */
 export function weiboCooldownRemaining() {
-  if (muted && !inWeibo) return EXIT_COOLDOWN;
-  const silenced = Math.max(0, silencedUntil - performance.now());
-  if (silenced > 0) return silenced;
-  // 微博内、或点赞风暴进行中：照常弹，退出微博也不打断风暴
-  if (inWeibo || stormRunning) return 0;
-  return Math.max(0, EXIT_COOLDOWN - (performance.now() - exitAt));
+  if (mutedForever) return 1;
+  return 0;
 }
 
 export function subscribeOwnerData(fn: () => void) {

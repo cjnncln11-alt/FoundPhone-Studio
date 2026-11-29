@@ -530,9 +530,7 @@ function SuperTopicPage({
         </span>
         <span className="st-bottom-item">
           <User size={17} />
-          <small>
-            我的<em>LV14</em>
-          </small>
+          <small>我的</small>
         </span>
       </div>
         </>

@@ -343,7 +343,17 @@ export function SocialDetail(p: {
           "post-detail-comment" + (nested ? " weibo-nested-reply" : "")
         }
       >
-        {isOwner ? (
+        {hot?.owner ? (
+          // 博主本人評論：用博文作者的認證頭像
+          <VAvatar
+            name={name}
+            src={item.avatar}
+            gold={item.sender === p.owner}
+            orange={meta(item, "badge") === "orange"}
+            blue={meta(item, "badge") === "blue"}
+            crown={meta(item, "crown") === "true"}
+          />
+        ) : isOwner ? (
           <Avatar name={name} src={p.ownerAvatar} />
         ) : hot?.avatar ? (
           // 應援頭像：粉絲團統一的單字粉底圖

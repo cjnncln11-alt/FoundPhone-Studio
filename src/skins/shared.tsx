@@ -422,6 +422,32 @@ export const clockText = (t: number) => {
 const feedMedia = new Set<HTMLMediaElement>();
 const mediaActive = new WeakMap<HTMLMediaElement, boolean>();
 
+/**
+ * 瀏覽器 autoplay 策略：用戶與頁面交互（解鎖輸入密碼、點擊等）後才允許帶聲播放。
+ * 首次自動播放被攔截會降級靜音，若之後不恢復，就會出現「要點一下才有聲音」。
+ * 記錄用戶是否已交互，交互後每次起播都主動取消靜音。
+ */
+let userActivated =
+  typeof navigator !== "undefined" && "userActivation" in navigator
+    ? Boolean(
+        (
+          navigator as Navigator & {
+            userActivation?: { hasBeenActive: boolean };
+          }
+        ).userActivation?.hasBeenActive,
+      )
+    : false;
+if (typeof document !== "undefined") {
+  const markActive = () => {
+    userActivated = true;
+  };
+  document.addEventListener("pointerdown", markActive, {
+    passive: true,
+    capture: true,
+  });
+  document.addEventListener("keydown", markActive, { capture: true });
+}
+
 export function setMediaActive(el: HTMLMediaElement, active: boolean) {
   mediaActive.set(el, active);
   if (!active) {
@@ -436,7 +462,7 @@ export function setMediaActive(el: HTMLMediaElement, active: boolean) {
 let playToken = 0;
 
 export function requestPlay(el: HTMLMediaElement): Promise<void> {
-  if (mediaActive.get(el) !== true) return Promise.resolve();
+  if (mediaSuspended || mediaActive.get(el) !== true) return Promise.resolve();
   const token = ++playToken;
   // 搶佔：停掉所有其它媒體，並撤銷其播放資格，避免 canplay 遲到補播把它喚醒
   for (const other of feedMedia) {
@@ -446,12 +472,20 @@ export function requestPlay(el: HTMLMediaElement): Promise<void> {
     }
   }
   feedMedia.add(el);
+  // 用戶已交互：每次起播前主動取消靜音，修復「首次被攔截降級靜音後永久無聲、
+  // 要點一下才出聲」的問題。
+  if (userActivated && el instanceof HTMLVideoElement && el.muted) {
+    el.muted = false;
+  }
   return el.play().catch(() => {
     // 補播前重新校驗：令牌已過期（別的作品搶佔）或本作品已滑走則放棄
     if (token !== playToken || mediaActive.get(el) !== true) return;
     if (el instanceof HTMLVideoElement && !el.muted) {
-      el.muted = true;
-      return el.play().catch(() => {});
+      // 僅在用戶尚未交互時才降級靜音；已交互仍失敗就放棄，避免反覆靜音
+      if (!userActivated) {
+        el.muted = true;
+        return el.play().catch(() => {});
+      }
     }
   });
 }
@@ -460,6 +494,25 @@ export function releaseMedia(el: HTMLMediaElement) {
   if (!el.paused) el.pause();
   feedMedia.delete(el);
   mediaActive.delete(el);
+}
+
+/** 全域掛起標誌：覆蓋層（搜索頁）打開時，攔截所有迟到的補播請求。 */
+let mediaSuspended = false;
+
+/** 全域暫停：搜索頁等覆蓋層打開時，停掉所有正在出聲的媒體。 */
+export function pauseAllMedia() {
+  mediaSuspended = true;
+  for (const el of feedMedia) {
+    if (!el.paused) el.pause();
+  }
+}
+
+/** 恢復：解除掛起，只讓仍被標記為 active（視口內）的媒體重新起播。 */
+export function resumeAllMedia() {
+  mediaSuspended = false;
+  for (const el of feedMedia) {
+    if (mediaActive.get(el) === true && el.paused) void requestPlay(el);
+  }
 }
 
 export function PausingVideo({

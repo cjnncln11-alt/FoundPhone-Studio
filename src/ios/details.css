@@ -93,11 +93,24 @@
   display: grid;
   place-items: center;
   color: white;
+  position: relative;
+  touch-action: pan-y;
 }
 .ios18 .native-photo-stage > img {
   width: 100%;
   max-height: 100%;
   object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.ios18 .photo-counter {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.75);
+  z-index: 2;
 }
 .ios18 .native-photo-caption {
   padding: 28px;
@@ -163,6 +176,65 @@
 }
 .ios18 .native-blue {
   color: #007aff;
+}
+/* 通話錄音播放器 */
+.ios18 .call-recording {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.ios18 .call-rec-play {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #007aff;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: 2px;
+}
+.ios18 .call-rec-play svg {
+  width: 20px;
+  height: 20px;
+}
+.ios18 .call-rec-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ios18 .call-rec-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 5px;
+}
+.ios18 .call-rec-head strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1c1c1e;
+}
+.ios18 .call-rec-head time {
+  font-size: 12px;
+  color: #8e8e93;
+  font-variant-numeric: tabular-nums;
+}
+.ios18 .call-rec-wave {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 26px;
+  overflow: hidden;
+}
+.ios18 .call-rec-wave i {
+  flex: 1 1 0;
+  min-width: 2px;
+  border-radius: 2px;
+  background: #c7c7cc;
+}
+.ios18 .call-rec-wave i.played {
+  background: #007aff;
 }
 .ios18 .native-event-paper h1 {
   font-size: 28px;

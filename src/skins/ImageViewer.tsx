@@ -1,41 +1,26 @@
 import { useRef, useState } from "react";
-import {
-  MoreHorizontal,
-  Repeat2,
-  MessageCircle,
-  ThumbsUp,
-  ScanSearch,
-  ChevronDown,
-} from "lucide-react";
-import { VAvatar, wanCount } from "./shared";
+import { ChevronLeft } from "lucide-react";
 import "./image-viewer.css";
-
-const parseWan = (s: string) => {
-  const m = /^([\d.]+)萬$/.exec(s.trim());
-  return m ? Math.round(parseFloat(m[1]) * 10000) : parseInt(s, 10) || 0;
-};
 
 export function ImageViewer({
   images,
   index,
   setIndex,
-  sender,
-  avatar,
-  owner,
-  reposts,
-  comments,
-  likes,
   onClose,
+  showBack = false,
 }: {
   images: string[];
   index: number;
   setIndex: (i: number) => void;
-  sender: string;
+  /** 聊天场景顯示返回鍵；朋友圈大圖沿用「點擊任意處關閉」 */
+  showBack?: boolean;
+  /** 保留这些可選參數以兼容既有呼叫點；簡化版查看器不再顯示任何額外 UI */
+  sender?: string;
   avatar?: string;
   owner?: string;
-  reposts: string;
-  comments: string;
-  likes: string;
+  reposts?: string;
+  comments?: string;
+  likes?: string;
   onClose: () => void;
 }) {
   const touch = useRef<{ x: number; y: number; id: number } | null>(null);
@@ -49,12 +34,6 @@ export function ImageViewer({
     setClosing(true);
     window.setTimeout(onClose, 320);
   };
-  const [liked, setLiked] = useState(false),
-    [reposted, setReposted] = useState(false),
-    [commented, setCommented] = useState(false);
-  const likeBase = parseWan(likes),
-    repostBase = parseWan(reposts),
-    commentBase = parseWan(comments);
   const go = (d: number) => {
     const n = images.length;
     if (n) setIndex((index + d + n) % n);
@@ -69,23 +48,19 @@ export function ImageViewer({
         e.preventDefault();
       }}
     >
-      <header className="image-viewer-top">
-        <span className="image-viewer-index">
-          {index + 1} / {images.length}
-        </span>
-        <span className="image-viewer-author">
-          <VAvatar name={sender} src={avatar} gold={sender === owner} />
-          <strong>{sender}</strong>
-        </span>
-        <span className="image-viewer-top-actions">
-          <button aria-label="識別圖片">
-            <ScanSearch size={22} />
-          </button>
-          <button aria-label="更多選項">
-            <MoreHorizontal size={24} />
-          </button>
-        </span>
-      </header>
+      {showBack && (
+        <button
+          className="image-viewer-back"
+          aria-label="返回"
+          onClick={(e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            requestClose();
+          }}
+        >
+          <ChevronLeft size={28} strokeWidth={2.4} />
+        </button>
+      )}
       <div
         className="image-viewer-stage"
         onPointerDown={(e) => {
@@ -115,50 +90,11 @@ export function ImageViewer({
       >
         <img
           className="image-viewer-img"
-          alt={`${sender} 圖片 ${index + 1}`}
+          alt={`圖片 ${index + 1}`}
           src={images[index]}
           draggable={false}
         />
       </div>
-      <button className="image-viewer-pill">查看更多{sender}美圖</button>
-      <footer className="image-viewer-bottom">
-        <button
-          className="image-viewer-collapse"
-          aria-label="收起"
-          onClick={requestClose}
-        >
-          <ChevronDown size={20} />
-        </button>
-        <div className="image-viewer-actions">
-          <button
-            aria-label="轉發圖片"
-            aria-pressed={reposted}
-            className={reposted ? "interacted" : ""}
-            onClick={() => setReposted(true)}
-          >
-            <Repeat2 size={22} />
-            {reposted ? wanCount(repostBase + 1) : reposts}
-          </button>
-          <button
-            aria-label="評論圖片"
-            aria-pressed={commented}
-            className={commented ? "interacted" : ""}
-            onClick={() => setCommented(true)}
-          >
-            <MessageCircle size={22} />
-            {commented ? wanCount(commentBase + 1) : comments}
-          </button>
-          <button
-            aria-label="贊圖片"
-            aria-pressed={liked}
-            className={liked ? "liked" : ""}
-            onClick={() => setLiked(!liked)}
-          >
-            <ThumbsUp size={22} fill={liked ? "currentColor" : "none"} />
-            {liked ? wanCount(likeBase + 1) : likes}
-          </button>
-        </div>
-      </footer>
     </div>
   );
 }

@@ -50,14 +50,18 @@
   color: #111;
   background: transparent;
 }
+/* 深色 App 状态栏文字：仅前台可见时生效，隐藏音乐后台层残留不触发白底白字 */
 .ios18
   .in-app:has(
-    .discord-ui,
-    .native-camera,
-    .native-clock,
-    .spotify-ui,
-    .netflix-ui,
-    .vertical-video
+    .app-screen:not(.is-background)
+      :is(
+        .discord-ui,
+        .native-camera,
+        .native-clock,
+        .netflix-ui,
+        .vertical-video
+      ),
+    .music-bg-layer:not(.is-hidden) :is(.spotify-ui, .netease-ui)
   )
   .status-bar {
   color: white;
@@ -149,11 +153,9 @@
 }
 .ios18
   .in-app:has(
-    .discord-ui,
-    .native-camera,
-    .native-clock,
-    .spotify-ui,
-    .netflix-ui
+    .app-screen:not(.is-background)
+      :is(.discord-ui, .native-camera, .native-clock, .netflix-ui),
+    .music-bg-layer:not(.is-hidden) :is(.spotify-ui, .netease-ui)
   )
   .home-indicator:after {
   background: white;
@@ -198,7 +200,195 @@
   left: 9px;
   right: 9px;
   bottom: 132px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
+
+/* 锁屏微信通知（双击解锁 / 左右滑移除） */
+.ios18 .lock-wx-notice {
+  border-radius: 22px;
+  background: rgba(240, 240, 245, 0.82);
+  backdrop-filter: blur(30px) saturate(1.6);
+  -webkit-backdrop-filter: blur(30px) saturate(1.6);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+  touch-action: pan-y;
+}
+.ios18 .lock-wx-notice-body {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  color: #111;
+  user-select: none;
+}
+.ios18 .lock-wx-notice-icon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.ios18 .lock-wx-notice-icon svg,
+.ios18 .lock-wx-notice-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ios18 .lock-wx-notice-copy {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+.ios18 .lock-wx-notice-copy strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+.ios18 .lock-wx-notice-copy > span {
+  font-size: 14px;
+  color: #555;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ios18 .lock-wx-notice-body time {
+  font-size: 13px;
+  color: #8a8a8e;
+  flex: none;
+}
+
+/* 锁屏音乐小组件 */
+.ios18 .lock-music-widget {
+  border-radius: 22px;
+  background: rgba(30, 30, 34, 0.62);
+  backdrop-filter: blur(28px) saturate(1.6);
+  -webkit-backdrop-filter: blur(28px) saturate(1.6);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.18);
+  padding: 14px 16px 12px;
+  color: #fff;
+}
+.ios18 .lmw-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ios18 .lmw-cover {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  border-radius: 9px;
+  object-fit: cover;
+  display: block;
+}
+.ios18 .lmw-cover-ph {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #6a5f8a, #b07a5a);
+}
+.ios18 .lmw-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+.ios18 .lmw-info strong {
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ios18 .lmw-info small {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.62);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ios18 .lmw-wave {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 20px;
+  flex: none;
+}
+.ios18 .lmw-wave i {
+  width: 3px;
+  background: rgba(255, 255, 255, 0.75);
+  border-radius: 2px;
+  animation: lmw-wave 0.9s ease-in-out infinite;
+}
+.ios18 .lmw-wave i:nth-child(1) { height: 9px; animation-delay: 0s; }
+.ios18 .lmw-wave i:nth-child(2) { height: 18px; animation-delay: 0.15s; }
+.ios18 .lmw-wave i:nth-child(3) { height: 12px; animation-delay: 0.3s; }
+.ios18 .lmw-wave i:nth-child(4) { height: 16px; animation-delay: 0.45s; }
+@keyframes lmw-wave {
+  0%, 100% { transform: scaleY(0.6); }
+  50% { transform: scaleY(1); }
+}
+.ios18 .lmw-progress {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 13px;
+}
+.ios18 .lmw-time {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.7);
+  font-variant-numeric: tabular-nums;
+  flex: none;
+  min-width: 34px;
+}
+.ios18 .lmw-time:last-child { text-align: right; }
+.ios18 .lmw-progress input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  height: 2px;
+  padding: 0;
+  border: 0;
+  margin: 0;
+  border-radius: 1px;
+  appearance: none;
+  -webkit-appearance: none;
+  outline: none;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.ios18 .lmw-progress input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff;
+}
+.ios18 .lmw-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
+}
+.ios18 .lmw-controls button {
+  border: 0;
+  background: transparent;
+  color: #fff;
+  padding: 4px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.ios18 .lmw-controls .lmw-star,
+.ios18 .lmw-controls .lmw-airplay { opacity: 0.7; }
 .ios18 .lock-notice {
   margin: 0;
   padding: 12px 14px;

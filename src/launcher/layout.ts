@@ -52,23 +52,82 @@ export function ensureAppStore(work: Work): Work {
         ],
       };
 }
+// 桌面第二页的 App（由新到旧依次放入第 2 页固定坐标）
+const SECOND_PAGE_APPS = [
+  "bilibili",
+  "alipay",
+  "taobao",
+  "delivery",
+  "health",
+  "wallet",
+];
+// 出厂即卸载的 App（可在 App Store 重新下载）；用户主动重装后不再强制卸载
+const FACTORY_UNINSTALLED = new Set(["qq", "youtube"]);
+// 第三批出厂卸载：「指南針」（Safari 羅盤圖標）/ bilibili（B站）
+const FACTORY_UNINSTALLED_V11 = new Set(["safari", "bilibili"]);
+// 第四批出厂卸载：「錢包」（Wallet）
+const FACTORY_UNINSTALLED_V12 = new Set(["wallet"]);
+// 第五批出厂卸载：「健康」（Health）
+const FACTORY_UNINSTALLED_V13 = new Set(["health"]);
 export function defaultLayout(input: Work): DeviceLayout {
   const w = ensureAppStore(input);
+  const positions: DeviceLayout["positions"] = {};
+  const factoryUninstalled = new Set([
+    ...FACTORY_UNINSTALLED,
+    ...FACTORY_UNINSTALLED_V11,
+    ...FACTORY_UNINSTALLED_V12,
+    ...FACTORY_UNINSTALLED_V13,
+  ]);
+  if (w.id === "ui-test-phone-v2") {
+    const page2 = SECOND_PAGE_APPS.filter((id) => !factoryUninstalled.has(id));
+    page2.forEach((id, n) => {
+      positions[id] = { page: 1, x: n % 4, y: Math.floor(n / 4) };
+    });
+    // 補齊第二頁空缺：spotify 緊隨其後，消除首位空格
+    positions["spotify"] = {
+      page: 1,
+      x: page2.length % 4,
+      y: Math.floor(page2.length / 4),
+    };
+    // QQ音乐 与 Spotify 互换位置：Spotify 到首页原 QQ音乐 位，QQ音乐 到第二页原 Spotify 位
+    positions["spotify"] = { page: 0, x: 0, y: 2 };
+    positions["music"] = { page: 1, x: 3, y: 0 };
+    // 支付宝放到微信右侧
+    positions["alipay"] = { page: 0, x: 2, y: 0 };
+    // 抖音移到第一页（与游戏互换位置）
+    positions["douyin"] = { page: 0, x: 3, y: 3 };
+    positions["game"] = { page: 1, x: 0, y: 0 };
+  }
   return {
     version: 1,
     workId: w.id,
-    previewLayoutRevision: w.id === "ui-test-phone-v2" ? 1 : 0,
+    previewLayoutRevision: w.id === "ui-test-phone-v2" ? 17 : 0,
     apps: structuredClone(w.apps)
       .sort((a, b) => (a.id === "appstore" ? -1 : b.id === "appstore" ? 1 : 0))
-      .map((a) =>
-        a.id === "appstore"
-          ? { ...a, installed: true, visible: true, folder: "", dock: false }
-          : a,
-      ),
+      .map((a) => {
+        if (a.id === "appstore")
+          return { ...a, installed: true, visible: true, folder: "", dock: false };
+        // 「聯絡人」（通訊錄）出廠即卸載，可在 App Store 重新下載
+        if (w.id === "ui-test-phone-v2" && a.id === "contacts")
+          return { ...a, installed: false, visible: false, dock: false, folder: "" };
+        // YouTube / QQ 出廠即卸載，可在 App Store 重新下載
+        if (w.id === "ui-test-phone-v2" && FACTORY_UNINSTALLED.has(a.id))
+          return { ...a, installed: false, visible: false, dock: false, folder: "" };
+        // Safari（指南針圖標）/ bilibili（B站）出廠即卸載，可在 App Store 重新下載
+        if (w.id === "ui-test-phone-v2" && FACTORY_UNINSTALLED_V11.has(a.id))
+          return { ...a, installed: false, visible: false, dock: false, folder: "" };
+        // 「錢包」（Wallet）出廠即卸載，可在 App Store 重新下載
+        if (w.id === "ui-test-phone-v2" && FACTORY_UNINSTALLED_V12.has(a.id))
+          return { ...a, installed: false, visible: false, dock: false, folder: "" };
+        // 「健康」（Health）出廠即卸載，可在 App Store 重新下載
+        if (w.id === "ui-test-phone-v2" && FACTORY_UNINSTALLED_V13.has(a.id))
+          return { ...a, installed: false, visible: false, dock: false, folder: "" };
+        return a;
+      }),
     widgets: [],
     order: [],
     cleared: [],
-    positions: {},
+    positions,
   };
 }
 export function validateLayout(raw: unknown, input: Work) {
@@ -170,6 +229,185 @@ export function validateLayout(raw: unknown, input: Work) {
     for (const k of Object.keys(layout.positions))
       if (removed2.has(k)) delete layout.positions[k];
     layout.previewLayoutRevision = 4;
+  }
+  if (w.id === "ui-test-phone-v2" && layout.previewLayoutRevision < 5) {
+    // 卸載「尋找」（可在 App Store 重新下載），並把桌面分為兩頁
+    const found = layout.apps.find((a) => a.id === "find");
+    if (found) {
+      found.installed = false;
+      found.visible = false;
+      found.dock = false;
+    }
+    layout.order = layout.order.filter((id) => id !== "find");
+    delete layout.positions["find"];
+    SECOND_PAGE_APPS.forEach((id, n) => {
+      const app = layout.apps.find((a) => a.id === id);
+      if (app && app.installed && app.visible)
+        layout.positions[id] = { page: 1, x: n % 4, y: Math.floor(n / 4) };
+    });
+    layout.previewLayoutRevision = 5;
+  }
+  if (w.id === "ui-test-phone-v2" && layout.previewLayoutRevision < 6) {
+    // 把微博移回第一頁：清除其第二頁固定位置，並按新列表重排第二頁
+    for (const key of ["weibo", ...SECOND_PAGE_APPS])
+      delete layout.positions[key];
+    SECOND_PAGE_APPS.forEach((id, n) => {
+      const app = layout.apps.find((a) => a.id === id);
+      if (app && app.installed && app.visible)
+        layout.positions[id] = { page: 1, x: n % 4, y: Math.floor(n / 4) };
+    });
+    layout.previewLayoutRevision = 6;
+  }
+  if (w.id === "ui-test-phone-v2" && layout.previewLayoutRevision < 7) {
+    // 新增「金铲铲之战」到桌面第一页
+    let game = layout.apps.find((a) => a.id === "game");
+    if (!game) {
+      const src = w.apps.find((a) => a.id === "game");
+      if (src) {
+        game = structuredClone(src);
+        layout.apps.push(game);
+      }
+    }
+    if (game) {
+      game.installed = true;
+      game.visible = true;
+      game.dock = false;
+      // 释放可能存在的第二页固定位置，让它回填到第一页
+      delete layout.positions["game"];
+    }
+    layout.previewLayoutRevision = 7;
+  }
+  if (w.id === "ui-test-phone-v2" && layout.previewLayoutRevision < 8) {
+    // 卸载 QQ 与檔案：从桌面移除（App Store 可恢复）
+    for (const id of ["qq", "files"]) {
+      const app = layout.apps.find((a) => a.id === id);
+      if (app) {
+        app.installed = false;
+        app.visible = false;
+        app.dock = false;
+      }
+      delete layout.positions[id];
+    }
+    layout.previewLayoutRevision = 8;
+  }
+  if (w.id === "ui-test-phone-v2" && layout.previewLayoutRevision < 9) {
+    // 卸载「聯絡人」（通訊錄）：从桌面移除（App Store 可恢复）
+    const contacts = layout.apps.find((a) => a.id === "contacts");
+    if (contacts) {
+      contacts.installed = false;
+      contacts.visible = false;
+      contacts.dock = false;
+    }
+    layout.order = layout.order.filter((id) => id !== "contacts");
+    delete layout.positions["contacts"];
+    layout.previewLayoutRevision = 9;
+  }
+  if (w.id === "ui-test-phone-v2" && layout.previewLayoutRevision < 10) {
+    // YouTube / QQ 出廠即卸載：糾正舊布局中被標為已安裝的狀態（App Store 可重新下載）
+    for (const id of FACTORY_UNINSTALLED) {
+      const app = layout.apps.find((a) => a.id === id);
+      if (app) {
+        app.installed = false;
+        app.visible = false;
+        app.dock = false;
+        app.folder = "";
+      }
+      delete layout.positions[id];
+    }
+    layout.order = layout.order.filter((id) => !FACTORY_UNINSTALLED.has(id));
+    layout.previewLayoutRevision = 10;
+  }
+  if (w.id === "ui-test-phone-v2" && layout.previewLayoutRevision < 11) {
+    // 卸載「指南針」（Safari 羅盤圖標）與 bilibili（B站）：從桌面與 Dock 移除（App Store 可恢復）
+    for (const id of FACTORY_UNINSTALLED_V11) {
+      const app = layout.apps.find((a) => a.id === id);
+      if (app) {
+        app.installed = false;
+        app.visible = false;
+        app.dock = false;
+        app.folder = "";
+      }
+      delete layout.positions[id];
+    }
+    layout.order = layout.order.filter((id) => !FACTORY_UNINSTALLED_V11.has(id));
+    layout.previewLayoutRevision = 11;
+  }
+  if (w.id === "ui-test-phone-v2" && layout.previewLayoutRevision < 12) {
+    // 卸載「錢包」（Wallet）：從桌面移除（App Store 可恢復）
+    for (const id of FACTORY_UNINSTALLED_V12) {
+      const app = layout.apps.find((a) => a.id === id);
+      if (app) {
+        app.installed = false;
+        app.visible = false;
+        app.dock = false;
+        app.folder = "";
+      }
+      delete layout.positions[id];
+    }
+    layout.order = layout.order.filter((id) => !FACTORY_UNINSTALLED_V12.has(id));
+    layout.previewLayoutRevision = 12;
+  }
+  if (w.id === "ui-test-phone-v2" && layout.previewLayoutRevision < 13) {
+    // 卸載「健康」（Health）：從桌面移除（App Store 可恢復）
+    for (const id of FACTORY_UNINSTALLED_V13) {
+      const app = layout.apps.find((a) => a.id === id);
+      if (app) {
+        app.installed = false;
+        app.visible = false;
+        app.dock = false;
+        app.folder = "";
+      }
+      delete layout.positions[id];
+    }
+    layout.order = layout.order.filter((id) => !FACTORY_UNINSTALLED_V13.has(id));
+    layout.previewLayoutRevision = 13;
+  }
+  if (w.id === "ui-test-phone-v2" && layout.previewLayoutRevision < 14) {
+    // 用戶重新下載 Spotify：強制裝回桌面（第二頁），確保出廠卸載狀態被糾正
+    const spotify = layout.apps.find((a) => a.id === "spotify");
+    if (spotify) {
+      spotify.installed = true;
+      spotify.visible = true;
+      spotify.dock = false;
+      spotify.folder = "";
+      layout.positions["spotify"] = { page: 1, x: 2, y: 2 };
+    }
+    if (!layout.order.includes("spotify")) layout.order.push("spotify");
+    layout.previewLayoutRevision = 14;
+  }
+  if (w.id === "ui-test-phone-v2" && layout.previewLayoutRevision < 15) {
+    // 補齊第二頁空缺：把第二頁已安裝 App 從左到右連續排列，消除首位空格
+    for (const key of Object.keys(layout.positions)) {
+      if (layout.positions[key].page === 1) delete layout.positions[key];
+    }
+    const page2 = SECOND_PAGE_APPS.filter((id) => {
+      const app = layout.apps.find((a) => a.id === id);
+      return app && app.installed && app.visible;
+    });
+    page2.forEach((id, n) => {
+      layout.positions[id] = { page: 1, x: n % 4, y: Math.floor(n / 4) };
+    });
+    // 也把 spotify 補進第二頁連續位置（若已安裝）
+    const spotify = layout.apps.find((a) => a.id === "spotify");
+    if (spotify && spotify.installed && spotify.visible) {
+      const n = page2.length;
+      layout.positions["spotify"] = { page: 1, x: n % 4, y: Math.floor(n / 4) };
+    }
+    layout.previewLayoutRevision = 15;
+  }
+  if (w.id === "ui-test-phone-v2" && layout.previewLayoutRevision < 16) {
+    // QQ音乐 与 Spotify 互换位置；支付宝移到微信右侧，抖音补到第二页首位
+    layout.positions["spotify"] = { page: 0, x: 0, y: 2 };
+    layout.positions["music"] = { page: 1, x: 3, y: 0 };
+    layout.positions["alipay"] = { page: 0, x: 2, y: 0 };
+    layout.positions["douyin"] = { page: 1, x: 0, y: 0 };
+    layout.previewLayoutRevision = 16;
+  }
+  if (w.id === "ui-test-phone-v2" && layout.previewLayoutRevision < 17) {
+    // 抖音移到第一页（与游戏互换位置）
+    layout.positions["douyin"] = { page: 0, x: 3, y: 3 };
+    layout.positions["game"] = { page: 1, x: 0, y: 0 };
+    layout.previewLayoutRevision = 17;
   }
   const entries = homeEntries(layout),
     packed = packHome(entries, layout.positions);

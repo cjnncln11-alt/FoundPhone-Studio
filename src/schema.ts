@@ -46,6 +46,8 @@ export const itemSchema = z.object({
           province: z.string().max(60).optional(),
           image: z.string().max(400000).optional(),
           avatar: z.string().max(400000).optional(),
+          /** 博主本人評論：頭像用博文作者頭像並顯示「博主」標籤 */
+          owner: z.boolean().optional(),
         })
         .nullable(),
     )

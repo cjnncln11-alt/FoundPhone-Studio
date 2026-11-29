@@ -1,5 +1,6 @@
 export { WeatherSkin, HealthSkin } from "./CalibratedSystemApps";
-import { AudioPlayer, useTrack } from "../audio";
+import { AudioPlayer, useTrack, type AudioControl } from "../audio";
+import { useNowPlaying } from "../nowPlaying";
 import { useSkinState } from "../skinState";
 import {
   Calendar,
@@ -9,23 +10,30 @@ import {
   ChevronRight,
   Clock,
   Download,
+  Eye,
+  EyeOff,
   FileText,
   Folder,
   Globe,
   Grid,
   Heart,
+  Home,
   Image,
+  ListMusic,
   LockKeyhole,
   MapPin,
   Music,
+  Pause,
   Phone,
+  Play,
   Search,
   SkipForward,
   Star,
   Users,
   Wallet,
+  X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { download } from "../io";
 import { safeMedia, type Item } from "../schema";
 import {
@@ -99,23 +107,36 @@ export function PhoneSkin(p: Props) {
         ) : (
           <>
             <SearchBox value={q} set={setQ} />
-            {list.map((i) => (
-              <button
-                className={`call-row ${meta(i, "status") === "未接" ? "missed" : ""}`}
-                key={i.id}
-                onClick={() => p.onItem(i)}
-              >
-                <Phone size={17} />
-                <span>
-                  <strong>{i.title}</strong>
-                  <small>
-                    {meta(i, "number", i.sender)} ·{" "}
-                    {meta(i, "status", "通話記錄")}
-                  </small>
-                </span>
-                <time>{i.time.slice(5, 10)}</time>
-              </button>
-            ))}
+            {list.map((i) => {
+              const number = meta(i, "number", i.sender);
+              const titleColor = meta(i, "titleColor");
+              const statusColor = meta(i, "statusColor");
+              return (
+                <button
+                  className={`call-row ${meta(i, "status") === "未接" ? "missed" : ""}`}
+                  key={i.id}
+                  onClick={() => p.onItem(i)}
+                >
+                  <Phone size={17} />
+                  <span>
+                    <strong style={titleColor ? { color: titleColor } : undefined}>
+                      {i.title}
+                    </strong>
+                    <small>
+                      {number && <>{number} · </>}
+                      <span
+                        style={
+                          statusColor ? { color: statusColor } : undefined
+                        }
+                      >
+                        {meta(i, "status", "通話記錄")}
+                      </span>
+                    </small>
+                  </span>
+                  <time>{i.time.slice(5, 10)}</time>
+                </button>
+              );
+            })}
             <Empty items={list} />
           </>
         )}
@@ -191,6 +212,18 @@ export function PhotosSkin(p: Props) {
       : album
         ? items.filter((i) => (i.folder || "未分類") === album)
         : items;
+  // 依拍攝時間（年/月）由新到舊分組
+  const monthLabel = (t: string) => {
+    const m = (t || "").match(/^(\d{4})-(\d{2})/);
+    return m ? `${m[1]}年${Number(m[2])}月` : "未知日期";
+  };
+  const groups: { label: string; items: Item[] }[] = [];
+  for (const i of [...list].sort((a, b) => (b.time || "").localeCompare(a.time || ""))) {
+    const label = monthLabel(i.time);
+    const last = groups[groups.length - 1];
+    if (last && last.label === label) last.items.push(i);
+    else groups.push({ label, items: [i] });
+  }
   return (
     <div className="catalog-skin native-photos">
       <Header p={p} />
@@ -213,18 +246,25 @@ export function PhotosSkin(p: Props) {
         ) : (
           <>
             <SearchBox value={q} set={setQ} />
-            <div className="photo-mosaic">
-              {list.map((i) => (
-                <button
-                  aria-label={`查看${i.title}`}
-                  key={i.id}
-                  onClick={() => p.onItem(i)}
-                >
-                  <Media item={i} />
-                  {i.favorite && <Heart size={12} fill="white" />}
-                </button>
-              ))}
-            </div>
+            {groups.map((g) => (
+              <section className="photo-group" key={g.label}>
+                <h2 className="photo-group-title">
+                  {g.label} <span>{g.items.length}</span>
+                </h2>
+                <div className="photo-mosaic">
+                  {g.items.map((i) => (
+                    <button
+                      aria-label={`查看${i.title}`}
+                      key={i.id}
+                      onClick={() => p.onItem(i)}
+                    >
+                      <Media item={i} onImage={() => p.onItem(i)} />
+                      {i.favorite && <Heart size={12} fill="white" />}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ))}
             <p className="media-count">{list.length} 個項目</p>
           </>
         )}
@@ -248,7 +288,9 @@ export function CameraSkin(p: Props) {
   const frames = p.items.filter((i) =>
     mode === "視頻" ? i.kind === "video" : i.kind !== "video",
   );
+  // 取景畫面：第一張為指定的自拍；左下角縮圖用標記為「相簿縮圖」的那張
   const frame = frames[index % Math.max(frames.length, 1)];
+  const thumbItem = p.items.find((i) => i.folder === "相簿縮圖") || p.items[1];
   return (
     <div className="catalog-skin native-camera">
       <Header p={p} />
@@ -275,13 +317,13 @@ export function CameraSkin(p: Props) {
         ))}
       </div>
       <div className="camera-controls">
-        <button
-          aria-label="查看上一畫面"
-          disabled={!frames.length}
-          onClick={() => setIndex((i) => (i + 1) % frames.length)}
-        >
-          <Image size={24} />
-        </button>
+        <span className="camera-album-thumb" aria-hidden="true">
+          {thumbItem && thumbItem.media ? (
+            <img src={thumbItem.media} alt="" />
+          ) : (
+            <Image size={24} />
+          )}
+        </span>
         <button
           className="camera-shutter"
           aria-label={p.creator ? "編輯拍攝畫面" : "查看拍攝內容"}
@@ -538,7 +580,8 @@ export function MailSkin(p: Props) {
 }
 export function ClockSkin(p: Props) {
   const { tab, setTab, items } = useContent(p, "鬧鐘");
-  const [enabled, setEnabled] = useSkinState<string[]>(p, "alarms", []),
+  const defaultOn = items.filter((i) => i.meta?.on === "1").map((i) => i.id);
+  const [enabled, setEnabled] = useSkinState<string[]>(p, "alarms", defaultOn),
     [seconds, setSeconds] = useState(0),
     [running, setRunning] = useState(false);
   useEffect(() => {
@@ -728,80 +771,175 @@ export function FilesSkin(p: Props) {
   );
 }
 export function MusicSkin(p: Props) {
-  const { tab, setTab, items } = useContent(p, "資料庫");
+  const { items } = useContent(p, "資料庫");
   const [song, setSong] = useTrack(p, items);
+  const [showDaily, setShowDaily] = useState(true);
+  const [liked, setLiked] = useState(false);
+  const audioRef = useRef<AudioControl | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [playSeq, setPlaySeq] = useState(0);
+  // 點歌即播放：切換歌曲並自增播放信號觸發 AudioPlayer 自動播放
+  const playSong = (i: Item | undefined) => {
+    if (!i) return;
+    setSong(i);
+    setPlaySeq((n) => n + 1);
+  };
+  // 注册切歌导航给灵动岛菜单
+  const { registerNav } = useNowPlaying();
+  useEffect(() => {
+    if (!items.length) return;
+    const step = (dir: number) => {
+      const cur = Math.max(0, items.findIndex((i) => i.id === song?.id));
+      playSong(items[(cur + dir + items.length) % items.length]);
+    };
+    registerNav({ next: () => step(1), prev: () => step(-1) });
+    return () => registerNav(null);
+  }, [items, song?.id, registerNav]);
+  // 每日三首：固定兩首 Live，剩下一首從非 Live 歌曲隨機（不同玩家不同）
+  const daily = useMemo(() => {
+    const live = items.filter((i) => i.title.includes("Live"));
+    const rest = items.filter((i) => !i.title.includes("Live"));
+    // Live 随机固定一首，非 Live 随机两首，共三首
+    const oneLive = live.length ? [live[Math.floor(Math.random() * live.length)]] : [];
+    const pool = [...rest];
+    const two: Item[] = [];
+    while (pool.length && two.length < 2) {
+      two.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    }
+    return [...oneLive, ...two];
+  }, [items.length]);
+  const coverColors = [
+    "#8e6bbf", "#d98a5a", "#5a9bd9", "#c95a86", "#57a88c", "#b0903f",
+  ];
+  const cover = (i: number, size = 46, item?: Item) => {
+    const src = item ? safeMedia(meta(item, "cover")) : "";
+    return (
+      <span
+        className="qq-cover"
+        style={{
+          width: size,
+          height: size,
+          background: src
+            ? undefined
+            : `linear-gradient(135deg, ${coverColors[i % coverColors.length]}, ${coverColors[(i + 3) % coverColors.length]})`,
+        }}
+      >
+        {src ? <img src={src} alt="" /> : <Music size={Math.round(size * 0.42)} />}
+      </span>
+    );
+  };
   return (
-    <div className="catalog-skin native-music">
-      <Header p={p} />
-      <div className="catalog-scroll">
-        <h1>{tab}</h1>
-        {tab === "歌單" ? (
-          <div className="music-albums">
-            {groupItems(items, "我的音樂").map((g) => (
-              <button
-                key={g}
-                onClick={() => {
-                  const i = items.find((i) => (i.folder || "我的音樂") === g);
-                  if (i) setSong(i);
-                }}
-              >
-                <Music size={51} />
-                <strong>{g}</strong>
-              </button>
-            ))}
-          </div>
-        ) : (
-          items.map((i, n) => (
-            <button
-              className="music-track"
-              key={i.id}
-              onClick={() => {
-                setSong(i);
-              }}
-            >
-              <small>{n + 1}</small>
-              <span>
-                <strong>{i.title}</strong>
-                <small>
-                  {i.sender} · {meta(i, "album")}
-                </small>
-              </span>
-              <span>{meta(i, "duration")}</span>
-            </button>
-          ))
-        )}
-        <Empty items={items} />
+    <div className="catalog-skin native-music qqmusic-ui">
+      <div className="qq-search">
+        <Search size={17} />
+        <span>陈立农应援棒</span>
+        <span className="qq-search-crown">¥</span>
+        <span className="qq-search-music"><Music size={19} /></span>
       </div>
-      {song && (
-        <div className="native-now-playing">
-          <button onClick={() => p.onItem(song)}>
-            <Music size={20} />
-            {song.title}
-          </button>
-          {song.kind === "audio" && safeMedia(song.media) ? (
-            <AudioPlayer p={p} item={song} />
-          ) : (
-            <button onClick={() => p.onItem(song)}>查看歌曲內容</button>
-          )}
+      <div className="catalog-scroll qq-scroll">
+        <div className="qq-profile">
+          <span className="qq-avatar"><img src="/images/douyin/avatar-cln.jpg" alt="" /></span>
+          <div className="qq-profile-name">
+            <strong>n30201</strong>
+          </div>
+          <button className="qq-dna">查看我的音乐DNA <ChevronRight size={14} /></button>
+        </div>
+        <div className="qq-carousel">
+          <div className="qq-carousel-card qq-relax">
+            <div className="qq-relax-text">
+              <b>放松吧</b>
+              <small>听旋律逐渐展开，等…</small>
+            </div>
+            <span className="qq-relax-play">
+              <Play size={17} fill="currentColor" />
+            </span>
+            <div className="qq-relax-cover">{cover(2, 74)}</div>
+          </div>
+          <div className="qq-carousel-card qq-daily30">
+            <span className="qq-daily30-art"><Music size={38} /></span>
+            <div className="qq-daily30-label"><b>Daily 30</b></div>
+            <small>每日30首</small>
+            <span className="qq-daily30-play">
+              <Play size={14} fill="currentColor" />
+            </span>
+          </div>
+        </div>
+        {showDaily && (
+          <div className="qq-daily-block">
+            <div className="qq-daily-head">
+              <strong>周四，给歌单加点料</strong>
+              <Music size={16} />
+              <button className="qq-daily-playall" aria-label="播放全部" onClick={() => playSong(daily[0])}>
+                <Play size={17} fill="currentColor" />
+              </button>
+              <button className="qq-daily-close" aria-label="关闭" onClick={() => setShowDaily(false)}>
+                <X size={17} />
+              </button>
+            </div>
+            <div className="qq-daily-songs">
+              {daily.map((i, n) => (
+                <button
+                  className={`qq-song${song?.id === i.id ? " playing" : ""}`}
+                  key={i.id}
+                  onClick={() => playSong(i)}
+                >
+                  {cover(n, 46, i)}
+                  <span className="qq-song-info">
+                    <strong>
+                      {i.title}
+                      {i.id === "qqsong-13" && <em className="qq-song-tag">甜甜の歌</em>}
+                    </strong>
+                    <small>{i.sender}</small>
+                  </span>
+                  <Heart size={17} className="qq-song-heart" />
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+      {items.length > 0 && (
+        <div className="qq-player">
+          <div className="qq-player-cover">{cover(0, 40, song ?? items[0])}</div>
+          <div className="qq-player-title">
+            <strong>{song?.title ?? items[0].title}</strong>
+            <small>Studio：新奇鹿录音室</small>
+          </div>
           <button
-            aria-label="下一首"
-            onClick={() =>
-              setSong(
-                items[
-                  (items.findIndex((i) => i.id === song.id) + 1) % items.length
-                ],
-              )
-            }
+            className={`qq-player-heart${liked ? " liked" : ""}`}
+            aria-label="喜欢"
+            onClick={() => setLiked(!liked)}
           >
-            <SkipForward size={18} />
+            <Heart size={20} fill={liked ? "#f0390f" : "none"} color={liked ? "#f0390f" : "#555"} />
           </button>
+          <button
+            className="qq-player-toggle"
+            aria-label="播放/暂停"
+            onClick={() => audioRef.current?.toggle()}
+          >
+            {playing ? (
+              <Pause size={20} fill="currentColor" />
+            ) : (
+              <Play size={20} fill="currentColor" />
+            )}
+          </button>
+          <button className="qq-player-list" aria-label="播放列表">
+            <ListMusic size={21} />
+          </button>
+          <AudioPlayer
+            p={p}
+            item={song ?? items[0]}
+            controlRef={audioRef}
+            autoPlayKey={playSeq}
+            onPlayStateChange={setPlaying}
+          />
         </div>
       )}
       <Tabs
-        tabs={["資料庫", "歌單"]}
-        value={tab}
-        set={setTab}
-        icons={[<Music />, <Folder />]}
+        tabs={["推薦", "資料庫", "歌單"]}
+        value={"推薦"}
+        set={() => {}}
+        icons={[<Home />, <Music />, <Folder />]}
       />
     </div>
   );
@@ -871,13 +1009,38 @@ export function MapsSkin(p: Props) {
 }
 export function WalletSkin(p: Props) {
   const [selected, setSelected] = useState("");
-  const cards = p.items.filter((i) => i.folder !== "交易"),
+  const [showBalance, setShowBalance] = useState(false);
+  const balanceItem = p.items.find((i) => i.folder === "餘額");
+  const rawBalance = balanceItem ? meta(balanceItem, "balance", "0") : "0";
+  const balanceNum = Number(rawBalance) || 0;
+  const balanceText = balanceNum.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  const cards = p.items.filter((i) => i.folder !== "交易" && i.folder !== "餘額"),
     transactions = p.items.filter((i) => i.folder === "交易");
   return (
     <div className="catalog-skin native-wallet">
       <Header p={p} />
       <div className="catalog-scroll">
         <h1>錢包</h1>
+        {balanceItem && (
+          <div className="wallet-balance">
+            <div className="wallet-balance-label">
+              <span>餘額(元)</span>
+              <button
+                className="wallet-balance-eye"
+                aria-label={showBalance ? "隱藏餘額" : "顯示餘額"}
+                onClick={() => setShowBalance((v) => !v)}
+              >
+                {showBalance ? <Eye size={20} /> : <EyeOff size={20} />}
+              </button>
+            </div>
+            <div className="wallet-balance-amount">
+              {showBalance ? balanceText : "＊＊＊＊＊＊＊＊"}
+            </div>
+          </div>
+        )}
         <div className="wallet-stack">
           {cards.map((i, n) => (
             <button
