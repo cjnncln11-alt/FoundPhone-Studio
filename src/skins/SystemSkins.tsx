@@ -27,7 +27,6 @@ import {
   Phone,
   Play,
   Search,
-  SkipForward,
   Star,
   Users,
   Wallet,

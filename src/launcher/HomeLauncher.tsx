@@ -185,7 +185,6 @@ export function HomeLauncher(p: Props) {
       });
     }
     // 仅在页数与挂载时校正，避免把用户日常滑动覆盖
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const beginSwipe = (e: PointerEvent<HTMLDivElement>) => {
     if (
