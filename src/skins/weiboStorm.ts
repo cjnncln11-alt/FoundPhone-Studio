@@ -19,7 +19,7 @@ let rcSeq = Math.max(
     .map((c) => c.id),
 );
 let inWeibo = true;
-/** 用户上滑/点击关掉弹窗后：永久静默，之后不再弹任何微博弹窗 */
+/** 用户上滑/点击关掉弹窗后静默当前风暴；再次回复粉丝会重新激活 */
 let mutedForever = false;
 const listeners = new Set<() => void>();
 
@@ -28,18 +28,22 @@ export function setStormInWeibo(v: boolean) {
   inWeibo = v;
 }
 export const isInWeibo = () => inWeibo;
-/** 用户上滑/点击关掉弹窗：永久静默，之后再无任何微博弹窗 */
+/** 用户上滑/点击关掉弹窗：静默当前这轮风暴，不再弹窗 */
 export function silenceWeiboNotifs() {
   mutedForever = true;
   // 同时停掉点赞风暴，避免其继续推送评论/点赞弹窗
   stopOwnerLikeStorm();
 }
-/** 是否已被用户上滑永久静音 */
+/** 是否已被用户上滑静音（直到下次回复粉丝重新激活） */
 export const isWeiboMuted = () => mutedForever;
-/** 永久静默后返回正数，使所有弹窗路径都不再推送 */
+/** 静默后返回正数，使所有弹窗路径都不再推送 */
 export function weiboCooldownRemaining() {
   if (mutedForever) return 1;
   return 0;
+}
+/** 用户回复粉丝：重新激活弹窗风暴，清除上一轮的静默 */
+export function wakeWeiboNotifs() {
+  mutedForever = false;
 }
 
 export function subscribeOwnerData(fn: () => void) {
@@ -81,6 +85,8 @@ export function startOwnerLikeStorm(opts: {
   photos: string[];
 }) {
   stopOwnerLikeStorm();
+  // 回复粉丝是一轮新互动：清除上滑造成的静默，让本轮弹窗风暴正常出现
+  wakeWeiboNotifs();
   stormRunning = true;
   ownerLikeStore[opts.seed] = 0;
   emit();

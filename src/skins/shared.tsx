@@ -544,7 +544,14 @@ export function PausingVideo({
   const [burst, setBurst] = useState<{ x: number; y: number } | null>(null);
   // 臨近視口才初始化 HLS，避免信息流裡幾十個實例同時拉清單和分片
   const [near, setNear] = useState(false);
-  // 觀察器①：僅負責臨近視口時初始化 HLS（緩衝用），給 300px 餘量提前拉流
+  // 播放活躍標記 + HLS 加載控制：讓分片下載與「是否真正在視口播放」綁定，
+  // 滑出的視頻立即 stopLoad 釋放帶寬，避免相鄰幾條同時拉大分片導致當前視頻卡頓。
+  const activeRef = useRef(false);
+  const hlsRef = useRef<{ startLoad: () => void; stopLoad: () => void } | null>(
+    null,
+  );
+  // 觀察器①：僅負責臨近視口時初始化 HLS（建立實例），不再讓它直接拉流。
+  // 餘量縮到 120px：足夠無縫滑到下一条，又不致於上下多條同時預熱。
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
@@ -552,7 +559,7 @@ export function PausingVideo({
       (entries) => {
         if (entries.some((en) => en.isIntersecting)) setNear(true);
       },
-      { rootMargin: "300px" },
+      { rootMargin: "120px" },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -567,6 +574,12 @@ export function PausingVideo({
         for (const en of entries) {
           const visible =
             en.isIntersecting && en.intersectionRatio >= 0.6;
+          activeRef.current = visible;
+          // 視口內才拉分片；滑出立即停止下載，把帶寬讓給正在播放的那一條
+          if (hlsRef.current) {
+            if (visible) hlsRef.current.startLoad();
+            else hlsRef.current.stopLoad();
+          }
           setMediaActive(el, visible);
           if (visible && autoStart && el.paused) void requestPlay(el);
         }
@@ -651,15 +664,19 @@ export function PausingVideo({
         const inst = new Hls({
           maxBufferLength: 30,
           backBufferLength: 30,
+          // 抖音流統一由 IntersectionObserver 控制起流；非抖音（按需點播）保持自動
           autoStartLoad: !autoStart,
         });
         hls = inst;
+        hlsRef.current = inst;
         inst.loadSource(src);
         inst.attachMedia(ref.current);
         ref.current.addEventListener("play", onPlay);
         ref.current.addEventListener("seeking", onPlay);
         if (autoStart) {
-          inst.startLoad();
+          // 只有真正處於視口內（observer② 已標記 active）才拉流，
+          // 預熱 real only builds the instance, doesn't download segments.
+          if (activeRef.current) inst.startLoad();
           ref.current?.addEventListener("canplay", tryPlay);
           void requestPlay(ref.current!);
         }
@@ -672,6 +689,7 @@ export function PausingVideo({
       ref.current?.removeEventListener("play", onPlay);
       ref.current?.removeEventListener("seeking", onPlay);
       ref.current?.removeEventListener("canplay", tryPlay);
+      if (hlsRef.current === hls) hlsRef.current = null;
       hls?.destroy();
     };
   }, [src, isHls, near, autoStart]);

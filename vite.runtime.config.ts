@@ -9,6 +9,9 @@ export default defineConfig(({ command }) => ({
     localIconPlugin(command),
     react(),
     VitePWA({
+      // 不自动注册 Service Worker：平台对资源启用 sharecode 访问控制，
+      // SW 预缓存请求不带 sharecode 会拿到 403，反而污染缓存导致资源加载失败。
+      injectRegister: false,
       registerType: "autoUpdate",
       manifest: {
         name: "捡手机",

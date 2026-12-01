@@ -10,14 +10,21 @@ function StoryPlayer() {
     [error, setError] = useState("");
   useEffect(() => {
     const abort = new AbortController();
-    fetch(
-      new URLSearchParams(location.search).get("preview") === "test"
+    const params = new URLSearchParams(location.search);
+    // 平台启用了 sharecode 访问控制：任何资源请求都必须带上 sharecode，
+    // 否则服务端返回 403（在微信内置浏览器等无会话 cookie 的环境尤其明显）。
+    // 因此把当前链接上的 sharecode 透传到作品文件的请求上，确保各环境都能加载。
+    const sharecode = params.get("sharecode");
+    const file =
+      params.get("preview") === "test"
         ? "./test-work.json"
-        : new URLSearchParams(location.search).get("template") === "blank"
+        : params.get("template") === "blank"
           ? "./blank-work.json"
-          : "./work.json",
-      { signal: abort.signal, cache: "no-cache" },
-    )
+          : "./work.json";
+    const url = sharecode
+      ? `${file}?sharecode=${encodeURIComponent(sharecode)}`
+      : file;
+    fetch(url, { signal: abort.signal, cache: "no-cache" })
       .then((r) => {
         if (!r.ok) throw Error("缺少作品文件，请运行 npm run story:build");
         return r.json();
@@ -25,7 +32,7 @@ function StoryPlayer() {
       .then(async (x) => {
         const w = validateWork(x);
         document.title =
-          w.title === "捡手机" ? "捡手机" : w.title + " · 捡手机";
+          w.title === "捡手机" ? "捡到了一只🐰的手机" : w.title + " · 捡手机";
         // 每次重新打开链接都从初始状态开始，不留上一次的交互痕迹
         await resetPlayerState();
         setWork(w);

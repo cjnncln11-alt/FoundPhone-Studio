@@ -246,7 +246,7 @@ function PhoneRuntime({
       kind: "text",
       time,
       outgoing: true,
-      meta: { conversationId: `chat-wechat-${thread === "王大爺" ? "wangdaye" : thread === "麟哥" ? "linge" : "mom"}` },
+      meta: { conversationId: `chat-wechat-${thread === "王大爺" ? "wangdaye" : thread === "麟哥" ? "linge" : thread === "Andy哥" ? "andy" : "mom"}` },
     });
     update({
       ...cur,
@@ -280,11 +280,11 @@ function PhoneRuntime({
     const rec = makeItem({
       id: `vcall-reject-${Date.now()}`,
       title: "王大爺",
-      sender: "王大爺",
+      sender: work.phone.owner,
       body: "已拒絕",
       kind: "call",
       time,
-      outgoing: false,
+      outgoing: true,
       meta: {
         conversationId: "chat-wechat-wangdaye",
         rejected: "1",

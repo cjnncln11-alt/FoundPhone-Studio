@@ -1,4 +1,13 @@
-import { useRef, useState, type ReactNode, type PointerEvent } from "react";
+import {
+  useRef,
+  useState,
+  useEffect,
+  type ReactNode,
+  type PointerEvent,
+} from "react";
+// 记住户主屏最近所在分页：App 打开/退出会让 HomeLauncher 重建（key 变化），
+// 若 page 是纯内部 state 会被重置回第一页。用模块级变量让它跨重建保留。
+let lastHomePage = 0;
 import {
   Search,
   Plus,
@@ -121,7 +130,7 @@ export function HomeLauncher(p: Props) {
     [selected, setSelected] = useState(""),
     [uninstall, setUninstall] = useState(false),
     [keep, setKeep] = useState(true),
-    [page, setPage] = useState(0),
+    [page, setPageRaw] = useState(() => lastHomePage),
     [error, setError] = useState(""),
     [ghost, setGhost] = useState<{
       entry: HomeEntry;
@@ -130,6 +139,14 @@ export function HomeLauncher(p: Props) {
     } | null>(null),
     [widgetType, setWidgetType] = useState<Widget["type"]>("calendar"),
     [size, setSize] = useState<Widget["size"]>("small");
+  // 切页时同步记住分页，供 HomeLauncher 重建后恢复
+  const setPage = (next: number | ((prev: number) => number)) => {
+    setPageRaw((prev) => {
+      const value = typeof next === "function" ? next(prev) : next;
+      lastHomePage = value;
+      return value;
+    });
+  };
   const root = useRef<HTMLDivElement>(null),
     pager = useRef<HTMLDivElement>(null),
     timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
@@ -157,6 +174,19 @@ export function HomeLauncher(p: Props) {
     apps = p.layout.apps,
     active = apps.find((a) => a.id === selected);
   if (editing && pages.length < 20) pages.push([]);
+  // 重建后若有记录的分页且页数为多页，初始化/校正滚动到那一页
+  useEffect(() => {
+    const target = Math.max(0, Math.min(pages.length - 1, lastHomePage));
+    if (target !== page) setPage(target);
+    if (pager.current && pages.length > 1) {
+      pager.current.scrollTo({
+        left: target * pager.current.clientWidth,
+        behavior: "instant" as ScrollBehavior,
+      });
+    }
+    // 仅在页数与挂载时校正，避免把用户日常滑动覆盖
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const beginSwipe = (e: PointerEvent<HTMLDivElement>) => {
     if (
       editing ||

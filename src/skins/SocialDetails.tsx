@@ -436,7 +436,7 @@ export function SocialDetail(p: {
       </article>
       {!nested &&
         showNested !== false &&
-        depth === 0 &&
+        !depth &&
         tab !== "轉發" &&
         nestedReplies
           .filter((r) => r.to === name)

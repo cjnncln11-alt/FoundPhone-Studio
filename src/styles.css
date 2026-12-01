@@ -3941,6 +3941,14 @@ label {
 .wx-contact-func:last-child {
   border-bottom: none;
 }
+/* 公眾號/服務號等純展示條目：不響應點擊、無手型與反饋態 */
+.wx-inert {
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+}
+.wx-inert:active {
+  background: #fff;
+}
 .wx-contact-func-icon {
   display: flex;
   align-items: center;

@@ -7,10 +7,74 @@
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
     <meta name="theme-color" content="#f5f4f0" />
-    <title>捡手机</title>
+    <meta name="description" content="你捡到了一只🐰的手机。输入密码解锁，翻遍微信、微博、抖音、音乐和相册，一点点拼出手机主人的生活与秘密。" />
+    <meta property="og:title" content="捡到了一只🐰的手机" />
+    <meta property="og:description" content="输入密码 1003 解锁，翻看微信、微博、抖音、Instagram 与音乐，沉浸式体验捡到一部手机的感觉。" />
+    <title>捡到了一只🐰的手机</title>
+    <script>
+      // 自愈：清理历史遗留的 Service Worker 与缓存。
+      // 平台对资源启用了 sharecode 访问控制，旧版 SW 预缓存会把 work.json
+      // 等资源缓存成 403 错误页，导致微信内置浏览器里 fetch 失败、黑屏。
+      // 只执行一次（localStorage 标记），清理后刷新以加载最新代码。
+      (function () {
+        try {
+          if (localStorage.getItem("fp-sw-cleaned-v3") === "1") return;
+          localStorage.setItem("fp-sw-cleaned-v3", "1");
+          var done = function () {
+            setTimeout(function () {
+              location.reload();
+            }, 200);
+          };
+          if ("serviceWorker" in navigator) {
+            navigator.serviceWorker
+              .getRegistrations()
+              .then(function (regs) {
+                return Promise.all(
+                  regs.map(function (r) {
+                    return r.unregister();
+                  }),
+                );
+              })
+              .catch(function () {})
+              .then(function () {
+                if (window.caches && caches.keys) {
+                  return caches.keys().then(function (keys) {
+                    return Promise.all(
+                      keys.map(function (k) {
+                        return caches.delete(k);
+                      }),
+                    );
+                  });
+                }
+              })
+              .catch(function () {})
+              .then(done, done);
+          } else if (window.caches && caches.keys) {
+            caches
+              .keys()
+              .then(function (keys) {
+                return Promise.all(
+                  keys.map(function (k) {
+                    return caches.delete(k);
+                  }),
+                );
+              })
+              .catch(function () {})
+              .then(done, done);
+          } else {
+            done();
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/runtime/StoryPlayer.tsx"></script>
+    <!-- 访客计数（不蒜子）：后台统计独立访客，不在界面显示，保持游戏沉浸感 -->
+    <script
+      async
+      src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"
+    ></script>
   </body>
 </html>

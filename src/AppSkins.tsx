@@ -254,7 +254,7 @@ function MessageList({
                 )}
               </button>
               {!whatsapp && i.outgoing && (
-                <Avatar name={i.sender} src={i.avatar} />
+                <Avatar name={i.sender} src="/images/wx-avatar-black.jpg" />
               )}
             </div>
           </Fragment>
@@ -363,6 +363,8 @@ export function WeChatSkin(p: SkinProps) {
   const conversations = rawConversations.includes("王大爺")
     ? ["王大爺", ...rawConversations.filter((t) => t !== "王大爺")]
     : rawConversations;
+  // Andy哥會話預留為空白聊天：玩家點進去後可自由發訊息（對方不自動回覆）
+  if (!conversations.includes("Andy哥")) conversations.push("Andy哥");
   // 微信通訊錄聯繫人 = 聊天/朋友圈中出現過的人 + 額外指定的聯繫人
   const EXTRA_WECHAT_CONTACTS = ["王大爺", "高泰", "麟哥", "郭瀟雨老師", "阿生", "阿鸿", "Andy哥", "小胡"];
   const CONTACT_AVATARS: Record<string, string> = {
@@ -658,17 +660,21 @@ export function WeChatSkin(p: SkinProps) {
                 )
                 .map((t) => {
                   const list = p.items.filter((i) => i.title === t),
-                    last = list.at(-1)!;
-                  // 会话列表预览：通话记录按真实微信显示「[視訊通話]」，不显示裸时长
-                  const preview =
-                    last.kind === "call" ? "[視訊通話]" : last.body;
+                    last = list.at(-1);
+                  // 会话列表预览：通话记录按真实微信显示「[視訊通話]」；空白会话（如 Andy哥）无预览
+                  const preview = last
+                    ? last.kind === "call"
+                      ? "[視訊通話]"
+                      : last.body
+                    : "";
+                  // 公眾號訊息：純展示，不可點進去
+                  const inert = last?.meta?.noInteraction === "1";
                   return (
-                    <button
-                      className="wx-chat-row"
+                    <div
+                      className={"wx-chat-row" + (inert ? " wx-inert" : "")}
                       key={t}
-                      onClick={() => {
-                        // 公眾號訊息：純展示，不做任何交互
-                        if (last.meta?.noInteraction === "1") return;
+                      role={inert ? undefined : "button"}
+                      onClick={inert ? undefined : () => {
                         setReadThreads((v) => (v.includes(t) ? v : [...v, t]));
                         p.onThread(t);
                         p.onRead(t);
@@ -680,22 +686,20 @@ export function WeChatSkin(p: SkinProps) {
                           src={
                             t === "公眾號"
                               ? "/images/wechat/contacts/official-account.png"
-                              : contactAvatar(t) || last.avatar
+                              : contactAvatar(t) || last?.avatar || ""
                           }
                         />
                         {t === "王大爺" && !readThreads.includes(t) && (
                           <i className="wx-unread">1</i>
                         )}
-                        {last.meta?.noInteraction === "1" && (
-                          <i className="wx-official-dot" />
-                        )}
+                        {inert && <i className="wx-official-dot" />}
                       </span>
                       <div>
                         <strong>{t}</strong>
                         <p>{preview}</p>
                       </div>
-                      <time>{last.time.slice(-5)}</time>
-                    </button>
+                      <time>{last?.time?.slice(-5) ?? ""}</time>
+                    </div>
                   );
                 })}
               {!conversations.length && <p className="skin-empty">暫無聊天</p>}
@@ -712,10 +716,10 @@ export function WeChatSkin(p: SkinProps) {
                   { icon: Newspaper, label: "公眾號", color: "#3a8ee6" },
                   { icon: BadgeCheck, label: "服務號", color: "#20b8c8" },
                 ].map(({ icon: Icon, label, color }) => (
-                  <button
+                  <div
                     key={label}
-                    className="wx-contact-func"
-                    onClick={() => setUtility(label)}
+                    className="wx-contact-func wx-inert"
+                    aria-disabled="true"
                   >
                     <span
                       className="wx-contact-func-icon"
@@ -724,7 +728,7 @@ export function WeChatSkin(p: SkinProps) {
                       <Icon size={19} strokeWidth={2.2} color="#fff" />
                     </span>
                     <span>{label}</span>
-                  </button>
+                  </div>
                 ))}
               </div>
               <div className="wx-section-label">我的企業及企業聯繫人</div>
@@ -758,6 +762,9 @@ export function WeChatSkin(p: SkinProps) {
                     if (item) {
                       p.onThread(item.title);
                       p.onRead(item.title);
+                    } else if (c === "Andy哥") {
+                      // 空白會話：無歷史訊息，仍可進入聊天
+                      p.onThread("Andy哥");
                     }
                   }}
                 >

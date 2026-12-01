@@ -859,6 +859,11 @@
   transform: rotate(45deg);
   border-radius: 1px;
 }
+/* 已拒絕為我方發出：氣泡靠右，箭頭改指在右側 */
+.ios18 .wechat-ui .skin-message.outgoing .skin-bubble.wx-rejected-bubble:after {
+  left: auto;
+  right: -5px;
+}
 .wx-rejected-bubble-inner {
   display: inline-flex;
   align-items: center;

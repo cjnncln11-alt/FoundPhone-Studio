@@ -747,6 +747,9 @@ function VerticalVideo({
   // 圖集（抖音圖文帖）：全屏照片 + 左右滑動 + 圓點指示，雙擊同樣可點讚
   const [dot, setDot] = useState(0);
   const [burst, setBurst] = useState<{ x: number; y: number } | null>(null);
+  // 橫屏原視頻按原始比例完整顯示（contain），豎屏視頻鋪滿（cover）。
+  // 用視頻真實尺寸自動判定，不再按 id 硬編碼，新增橫屏作品也能正確顯示。
+  const [landscape, setLandscape] = useState(false);
   const tapRef = useRef<{ t: number } | null>(null);
   const burstTimer = useRef<number | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -824,12 +827,11 @@ function VerticalVideo({
       {vSrc ? (
         <PausingVideo
           src={vSrc}
-          className={
-            item.id === "dy-jcc-0902" ||
-            item.id === "dy-cln-p2"
-              ? "dy-video-contain"
-              : ""
-          }
+          className={landscape ? "dy-video-contain" : ""}
+          onLoadedMetadata={(e) => {
+            const v = e.currentTarget;
+            setLandscape(v.videoWidth > v.videoHeight);
+          }}
           loop
           autoStart
           playsInline
