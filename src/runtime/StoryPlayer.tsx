@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Phone } from "../Phone";
-import { validateWork, type Work } from "../schema";
+import { validateWork, normalizeWorkPaths, type Work } from "../schema";
 import { resetPlayerState } from "../freshStart";
 import "../styles.css";
 import "./player.css";
@@ -31,6 +31,8 @@ function StoryPlayer() {
       })
       .then(async (x) => {
         const w = validateWork(x);
+        // 把剧本里的本地媒体路径统一转成相对路径，兼容部署在子路径（GitHub Pages）
+        normalizeWorkPaths(w);
         document.title =
           w.title === "捡手机" ? "捡到了一只🐰的手机" : w.title + " · 捡手机";
         // 每次重新打开链接都从初始状态开始，不留上一次的交互痕迹

@@ -838,7 +838,7 @@ export function MusicSkin(p: Props) {
       </div>
       <div className="catalog-scroll qq-scroll">
         <div className="qq-profile">
-          <span className="qq-avatar"><img src="/images/douyin/avatar-cln.jpg" alt="" /></span>
+          <span className="qq-avatar"><img src="./images/douyin/avatar-cln.jpg" alt="" /></span>
           <div className="qq-profile-name">
             <strong>n30201</strong>
           </div>

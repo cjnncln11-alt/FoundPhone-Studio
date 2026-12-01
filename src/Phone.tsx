@@ -1074,7 +1074,7 @@ function PhoneRuntime({
           {keyboard && <DeviceKeyboard close={() => setKeyboard(false)} onSend={sendChat} />}
           <audio
             ref={voiceAudioRef}
-            src="/audio/call/wangdaye-voice.ogg"
+            src="./audio/call/wangdaye-voice.ogg"
             preload="auto"
           />
           {loadError && (
@@ -1130,7 +1130,7 @@ function PhoneRuntime({
               <div className="vcall-center">
                 <img
                   className="vcall-avatar"
-                  src="/images/wechat/contacts/contact-wangyanlin.jpg"
+                  src="./images/wechat/contacts/contact-wangyanlin.jpg"
                   alt=""
                 />
                 <strong className="vcall-name">王大爺</strong>

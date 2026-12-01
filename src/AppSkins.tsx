@@ -72,7 +72,7 @@ function Avatar({
   return (
     <span className={`skin-avatar ${round ? "round" : ""}`}>
       {safeMedia(src)?.startsWith("data:image/") ||
-      safeMedia(src)?.startsWith("/images/") ? (
+      safeMedia(src)?.includes("/images/") ? (
         <img src={safeMedia(src)} alt="" />
       ) : (
         name.slice(0, 1)
@@ -106,7 +106,7 @@ function MusicShareCard({ item }: { item: Item }) {
   const cover =
     String(item.meta?.cover || "") ||
     item.avatar ||
-    "/images/wechat/contacts/contact-wangyanlin.jpg";
+    "./images/wechat/contacts/contact-wangyanlin.jpg";
   const toggle = () => {
     const a = audioRef.current;
     if (!a) return;
@@ -254,7 +254,7 @@ function MessageList({
                 )}
               </button>
               {!whatsapp && i.outgoing && (
-                <Avatar name={i.sender} src="/images/wx-avatar-black.jpg" />
+                <Avatar name={i.sender} src="./images/wx-avatar-black.jpg" />
               )}
             </div>
           </Fragment>
@@ -368,15 +368,15 @@ export function WeChatSkin(p: SkinProps) {
   // 微信通訊錄聯繫人 = 聊天/朋友圈中出現過的人 + 額外指定的聯繫人
   const EXTRA_WECHAT_CONTACTS = ["王大爺", "高泰", "麟哥", "郭瀟雨老師", "阿生", "阿鸿", "Andy哥", "小胡"];
   const CONTACT_AVATARS: Record<string, string> = {
-    王大爺: "/images/wechat/contacts/contact-wangyanlin.jpg",
-    高泰: "/images/wechat/contacts/contact-gaitai.jpg",
-    麟哥: "/images/wechat/contacts/contact-xianglin.jpg",
-    郭瀟雨老師: "/images/wechat/contacts/contact-guoxiaoyu.jpg",
-    妈妈: "/images/wechat/contacts/contact-mama.jpg",
-    阿生: "/images/wechat/contacts/contact-asheng.jpg",
-    阿鸿: "/images/wechat/contacts/contact-ahong.jpg",
-    Andy哥: "/images/wechat/contacts/contact-andy.jpg",
-    小胡: "/images/wechat/contacts/contact-xiaohu.jpg",
+    王大爺: "./images/wechat/contacts/contact-wangyanlin.jpg",
+    高泰: "./images/wechat/contacts/contact-gaitai.jpg",
+    麟哥: "./images/wechat/contacts/contact-xianglin.jpg",
+    郭瀟雨老師: "./images/wechat/contacts/contact-guoxiaoyu.jpg",
+    妈妈: "./images/wechat/contacts/contact-mama.jpg",
+    阿生: "./images/wechat/contacts/contact-asheng.jpg",
+    阿鸿: "./images/wechat/contacts/contact-ahong.jpg",
+    Andy哥: "./images/wechat/contacts/contact-andy.jpg",
+    小胡: "./images/wechat/contacts/contact-xiaohu.jpg",
   };
   const contactAvatar = (name: string) =>
     CONTACT_AVATARS[name] || p.items.find((i) => i.sender === name)?.avatar || "";
@@ -531,7 +531,7 @@ export function WeChatSkin(p: SkinProps) {
           >
             <img
               className="wx-moment-cover-avatar"
-              src="/images/wx-avatar-black.jpg"
+              src="./images/wx-avatar-black.jpg"
               alt=""
             />
           </div>
@@ -539,7 +539,7 @@ export function WeChatSkin(p: SkinProps) {
             <div className="wx-moment-post" key={i.id}>
               <img
                 className="wx-moment-avatar"
-                src="/images/wx-avatar-black.jpg"
+                src="./images/wx-avatar-black.jpg"
                 alt=""
               />
               <div className="wx-moment-content">
@@ -685,7 +685,7 @@ export function WeChatSkin(p: SkinProps) {
                           name={t}
                           src={
                             t === "公眾號"
-                              ? "/images/wechat/contacts/official-account.png"
+                              ? "./images/wechat/contacts/official-account.png"
                               : contactAvatar(t) || last?.avatar || ""
                           }
                         />
@@ -811,7 +811,7 @@ export function WeChatSkin(p: SkinProps) {
               <div className="wx-profile">
                 <img
                   className="skin-avatar wx-my-avatar"
-                  src="/images/wx-avatar-black.jpg"
+                  src="./images/wx-avatar-black.jpg"
                   alt=""
                 />
                 <div>

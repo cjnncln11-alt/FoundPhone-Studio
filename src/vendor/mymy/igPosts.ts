@@ -18,17 +18,17 @@ export type IgPost = {
 };
 
 const cover = (n: number) =>
-  `/images/instagram/real/post-${String(n).padStart(2, "0")}.jpg`;
-const video = (n: number) => `/videos/instagram/post-${String(n).padStart(2, "0")}.mp4`;
+  `./images/instagram/real/post-${String(n).padStart(2, "0")}.jpg`;
+const video = (n: number) => `./videos/instagram/post-${String(n).padStart(2, "0")}.mp4`;
 // 更早期貼文（2017/9～2016/8）：由使用者提供的詳情頁截圖裁切
 const oldCover = (n: number) =>
-  `/images/instagram/old/post-${String(n).padStart(2, "0")}.jpg`;
+  `./images/instagram/old/post-${String(n).padStart(2, "0")}.jpg`;
 const oldVideo = (n: number) =>
-  `/videos/instagram/old/v-${String(n).padStart(2, "0")}.mp4`;
+  `./videos/instagram/old/v-${String(n).padStart(2, "0")}.mp4`;
 const old2Cover = (n: number) =>
-  `/images/instagram/old2/post-${String(n).padStart(2, "0")}.jpg`;
+  `./images/instagram/old2/post-${String(n).padStart(2, "0")}.jpg`;
 const old3Cover = (n: number) =>
-  `/images/instagram/old3/post-${String(n).padStart(2, "0")}.jpg`;
+  `./images/instagram/old3/post-${String(n).padStart(2, "0")}.jpg`;
 
 export const IG_POSTS: IgPost[] = [
   {

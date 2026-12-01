@@ -248,7 +248,7 @@ function DouyinMe({
       <div className="dy-me-hero">
         <img
           className="dy-me-avatar"
-          src="/images/douyin/avatar-cln.jpg"
+          src="./images/douyin/avatar-cln.jpg"
           alt="陳立農"
         />
         <div className="dy-me-names">
@@ -436,9 +436,9 @@ export function SpotifySkin(p: Props) {
         <div className="sp-section-title">你关注的艺人创作的专辑</div>
         <div className="sp-albums">
           {[
-            { name: "无数", src: "/images/spotify/xue-wushu.jpg" },
-            { name: "怪咖", src: "/images/spotify/xue-guaika.jpg" },
-            { name: "天外来物", src: "/images/spotify/xue-tianwailaiwu.jpg" },
+            { name: "无数", src: "./images/spotify/xue-wushu.jpg" },
+            { name: "怪咖", src: "./images/spotify/xue-guaika.jpg" },
+            { name: "天外来物", src: "./images/spotify/xue-tianwailaiwu.jpg" },
           ].map((album) => (
             <div className="sp-album-nointeract" key={album.name}>
               <span className="sp-album-cover">
@@ -984,17 +984,17 @@ function DouyinSearch({ onClose }: { onClose: () => void }) {
   //「猜你想看」下的兩張固定卡片：照截圖一比一，不聯動推薦流、不交互
   const searchCards = [
     {
-      cover: "/images/douyin/search-card-fish.jpg",
+      cover: "./images/douyin/search-card-fish.jpg",
       title: "还没有从兴奋中缓过来，竟又偶遇巨翘",
       author: "海边的阿哲",
-      avatar: "/images/douyin/avatar-tang.jpg",
+      avatar: "./images/douyin/avatar-tang.jpg",
       likes: "9424",
     },
     {
-      cover: "/images/douyin/search-card-concert.jpg",
+      cover: "./images/douyin/search-card-concert.jpg",
       title: "🐰",
       author: "兔子不睡觉",
-      avatar: "/images/douyin/avatar-fw-vivi.jpg",
+      avatar: "./images/douyin/avatar-fw-vivi.jpg",
       likes: "3.7万",
     },
   ];

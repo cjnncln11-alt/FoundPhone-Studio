@@ -112,7 +112,7 @@ const LOCK_FALLBACK_TRACKS = [
   {
     title: "小幸运",
     sender: "田馥甄",
-    cover: "/images/music/spotify-xingyun.jpg",
+    cover: "./images/music/spotify-xingyun.jpg",
     currentTime: 64,
     duration: 264,
     playing: false,
@@ -120,7 +120,7 @@ const LOCK_FALLBACK_TRACKS = [
   {
     title: "刻在我心底的名字",
     sender: "盧廣仲",
-    cover: "/images/music/spotify-kenzai.jpg",
+    cover: "./images/music/spotify-kenzai.jpg",
     currentTime: 92,
     duration: 316,
     playing: false,
@@ -128,7 +128,7 @@ const LOCK_FALLBACK_TRACKS = [
   {
     title: "从前说",
     sender: "小阿七",
-    cover: "/images/music/spotify-congqianshuo.jpg",
+    cover: "./images/music/spotify-congqianshuo.jpg",
     currentTime: 48,
     duration: 251,
     playing: false,

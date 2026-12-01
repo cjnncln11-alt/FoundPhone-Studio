@@ -217,15 +217,55 @@ export function makeItem(partial: Partial<Item> = {}): Item {
 export function validateWork(input: unknown): Work {
   return workSchema.parse(input);
 }
+/**
+ * 把以 / 开头的本地媒体路径转成相对于站点根目录的路径。
+ * 这样同一份产物既能部署在域名根路径（如平台分享链接），
+ * 也能部署在子路径（如 GitHub Pages 的 /<repo>/），不会因绝对路径而 404。
+ * data: / http(s): 等外部或内嵌资源保持原样。
+ */
+export function asset(value: string): string {
+  return /^\/(images|videos|audio)\//.test(value) ? "." + value : value;
+}
+
+/**
+ * 递归把作品数据里所有以 / 开头的本地媒体路径转成 ./ 相对路径，
+ * 让同一份产物在域名根路径和子路径（GitHub Pages /<repo>/）下都能加载。
+ * 只处理字符串值，原地修改，不改动数字/布尔等其它字段。
+ */
+export function normalizeWorkPaths(node: unknown): unknown {
+  if (Array.isArray(node)) {
+    // 数组元素本身可能是字符串（如 mediaList），需要就地转换
+    for (let i = 0; i < node.length; i++) {
+      if (typeof node[i] === "string") node[i] = asset(node[i] as string);
+      else normalizeWorkPaths(node[i]);
+    }
+  } else if (node && typeof node === "object") {
+    for (const key of Object.keys(node)) {
+      const child = (node as Record<string, unknown>)[key];
+      if (typeof child === "string") {
+        (node as Record<string, unknown>)[key] = asset(child);
+      } else {
+        normalizeWorkPaths(child);
+      }
+    }
+  }
+  return node;
+}
+
 export function safeMedia(value: string) {
-  return /^data:(image\/(png|jpeg|webp|gif)|audio\/(mpeg|mp3|wav|ogg|webm|mp4)|video\/(mp4|webm));base64,[a-zA-Z0-9+/=\s]+$/.test(
-    value,
-  ) ||
+  // 源码里的硬编码路径与归一化后的数据路径都是 ./images/ 形式。
+  // 校验前先把 ./ 归一化成 /，让两种写法都能通过同一套规则，最后统一输出 ./ 相对路径。
+  const normalized = /^\.\/(images|videos|audio)\//.test(value)
+    ? value.slice(1)
+    : value;
+  const ok =
+    /^data:(image\/(png|jpeg|webp|gif)|audio\/(mpeg|mp3|wav|ogg|webm|mp4)|video\/(mp4|webm));base64,[a-zA-Z0-9+/=\s]+$/.test(
+      value,
+    ) ||
     // 本地静态大文件（视频/封面）：不内嵌进作品数据，由 public/ 随站点发布
-    /^\/videos\/(?:[\w.-]+\/)*[\w.-]+\.(mp4|webm|m3u8|jpg|jpeg|png)$/.test(value) ||
+    /^\/videos\/(?:[\w.-]+\/)*[\w.-]+\.(mp4|webm|m3u8|jpg|jpeg|png)$/.test(normalized) ||
     // 本地音频（图集原声 BGM）
-    /^\/audio\/(?:[\w.-]+\/)*[\w.-]+\.(mp3|wav|ogg|m4a|aac)$/.test(value) ||
-    /^\/images\/(?:[\w.-]+\/)*[\w.-]+\.(jpg|jpeg|png|webp|gif)$/.test(value)
-    ? value
-    : "";
+    /^\/audio\/(?:[\w.-]+\/)*[\w.-]+\.(mp3|wav|ogg|m4a|aac)$/.test(normalized) ||
+    /^\/images\/(?:[\w.-]+\/)*[\w.-]+\.(jpg|jpeg|png|webp|gif)$/.test(normalized);
+  return ok ? asset(normalized) : "";
 }

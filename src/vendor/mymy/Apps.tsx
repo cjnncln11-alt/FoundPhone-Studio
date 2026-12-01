@@ -327,7 +327,7 @@ export function MymyKakao(p: SkinProps) {
 const IG_PROFILE = {
   id: "n30201",
   name: "陳立農",
-  avatar: "/images/instagram/avatar-cln.png",
+  avatar: "./images/instagram/avatar-cln.png",
   posts: "1,070",
   followers: "111.3万",
   following: "27",

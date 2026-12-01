@@ -103,7 +103,7 @@ export function Avatar({
   const img = safeMedia(src);
   return (
     <span className={`catalog-avatar ${round ? "round" : ""}`}>
-      {img?.startsWith("data:image/") || img?.startsWith("/images/") ? (
+      {img?.startsWith("data:image/") || img?.includes("/images/") ? (
         <img src={img} alt="" />
       ) : (
         name.slice(0, 1) || "人"

@@ -302,19 +302,19 @@ export function TaobaoSkin(p: Props) {
     {
       title: "理查德米勒 RM 陀飛輪名錶",
       price: 1280000,
-      media: "/images/taobao/lux-watch.png",
+      media: "./images/taobao/lux-watch.png",
       tag: "直播間價",
     },
     {
       title: "卡地亞 Juste un Clou 手鐲",
       price: 68800,
-      media: "/images/taobao/lux-bracelet.png",
+      media: "./images/taobao/lux-bracelet.png",
       tag: "補貼價",
     },
     {
       title: "香奈兒 N°5 經典香水",
       price: 15800,
-      media: "/images/taobao/lux-perfume.png",
+      media: "./images/taobao/lux-perfume.png",
       tag: "秒殺價",
     },
   ];
@@ -324,7 +324,7 @@ export function TaobaoSkin(p: Props) {
     {
       title: "三丽鸥家族 x CASETi 手机壳",
       price: 448,
-      media: "/images/taobao/sanliou-case.jpg",
+      media: "./images/taobao/sanliou-case.jpg",
       tag: "补贴价",
       tmall: true,
       sub: "限时补贴10元 先用后付",
@@ -333,7 +333,7 @@ export function TaobaoSkin(p: Props) {
     {
       title: "狗狗圣诞帽宠物狗",
       price: 109.8,
-      media: "/images/taobao/dog-christmas.jpg",
+      media: "./images/taobao/dog-christmas.jpg",
       tag: "优惠后",
       tmall: true,
       sub: "超级立减10%",
@@ -342,7 +342,7 @@ export function TaobaoSkin(p: Props) {
     {
       title: "陈立农官方应援棒",
       price: 258,
-      media: "/images/taobao/fanlight.jpg",
+      media: "./images/taobao/fanlight.jpg",
       tag: "官方正品",
       tmall: true,
       sub: "BY THE NAME OF YOUTH",
@@ -351,7 +351,7 @@ export function TaobaoSkin(p: Props) {
     {
       title: "LA MER 海蓝之谜面霜套装",
       price: 9800,
-      media: "/images/taobao/lux-skincare.png",
+      media: "./images/taobao/lux-skincare.png",
       tag: "尊享价",
       tmall: true,
       sub: "陈立农同款护肤",
@@ -362,7 +362,7 @@ export function TaobaoSkin(p: Props) {
     {
       title: "【現貨】MINISO名創優品 海綿寶寶路人魚系列毛絨掛件",
       price: 39.9,
-      media: "/images/taobao/fish-charm.jpg",
+      media: "./images/taobao/fish-charm.jpg",
       tag: "後日達",
       tmall: true,
       sub: "退貨寶 包郵 充150得155",
@@ -371,7 +371,7 @@ export function TaobaoSkin(p: Props) {
     {
       title: "【暑假礼物】家用台球桌 标准美式黑八",
       price: 315.51,
-      media: "/images/taobao/billiards.jpg",
+      media: "./images/taobao/billiards.jpg",
       tag: "补贴后",
       tmall: true,
       sub: "陈立农爱打台球 包安装",
@@ -380,7 +380,7 @@ export function TaobaoSkin(p: Props) {
     {
       title: "实木猫屋椭圆柱款鱼窝",
       price: 421.51,
-      media: "/images/taobao/cat-house.jpg",
+      media: "./images/taobao/cat-house.jpg",
       tag: "补贴后",
       sub: "退货宝",
       sold: "31人付款",
@@ -388,7 +388,7 @@ export function TaobaoSkin(p: Props) {
     {
       title: "达亿瓦 路亚竿套装",
       price: 3280,
-      media: "/images/taobao/lure-rod.png",
+      media: "./images/taobao/lure-rod.png",
       tag: "钓鱼同款",
       tmall: true,
       sub: "陈立农同款路亚装备",

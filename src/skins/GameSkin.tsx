@@ -33,14 +33,14 @@ export function GameSkin(p: SkinProps) {
         {/* P3：腾讯游戏发行（先显示） */}
         <img
           className={`game-frame game-tencent ${stage >= 1 ? "is-visible" : ""} ${stage >= 2 ? "is-fading" : ""}`}
-          src="/images/game/splash-tencent.jpg"
+          src="./images/game/splash-tencent.jpg"
           alt="腾讯游戏发行"
           draggable={false}
         />
         {/* P2：健康游戏忠告（后淡入） */}
         <img
           className={`game-frame game-health ${stage >= 2 ? "is-visible" : ""}`}
-          src="/images/game/health-warning.jpg"
+          src="./images/game/health-warning.jpg"
           alt="健康游戏忠告"
           draggable={false}
         />
