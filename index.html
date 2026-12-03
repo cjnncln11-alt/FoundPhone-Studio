@@ -67,6 +67,41 @@
         } catch (e) {}
       })();
     </script>
+    <script>
+      // 音频解锁：微信内置浏览器 / iOS Safari 要求先有用户手势才允许媒体出声。
+      // 玩家输入锁屏密码（第一次触摸/按键）时播放一段极短的静音音频，
+      // 激活浏览器的媒体播放能力，之后抖音/音乐/通话就能正常出声。
+      // 只解锁一次，不干扰现有的播放与互斥逻辑。
+      (function () {
+        if (window.__fpAudioUnlocked) return;
+        var SILENT =
+          "data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YSADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==";
+        function unlock() {
+          if (window.__fpAudioUnlocked) return;
+          window.__fpAudioUnlocked = true;
+          try {
+            var a = new Audio();
+            a.src = SILENT;
+            a.volume = 0.01;
+            var p = a.play();
+            if (p && typeof p.catch === "function") p.catch(function () {});
+          } catch (e) {}
+          // 微信 JSBridge 就绪后再补一次，兼容部分安卓微信
+          try {
+            if (window.WeixinJSBridge && window.WeixinJSBridge.invoke) {
+              window.WeixinJSBridge.invoke("getNetworkType", {}, function () {});
+            }
+          } catch (e) {}
+          document.removeEventListener("touchstart", unlock);
+          document.removeEventListener("pointerdown", unlock);
+          document.removeEventListener("keydown", unlock);
+        }
+        var opts = { passive: true, capture: true };
+        document.addEventListener("touchstart", unlock, opts);
+        document.addEventListener("pointerdown", unlock, opts);
+        document.addEventListener("keydown", unlock, opts);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
