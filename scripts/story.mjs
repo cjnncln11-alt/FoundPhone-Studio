@@ -1,5 +1,54 @@
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { readFile, writeFile, mkdir, readdir, unlink } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { createServer } from "vite";
+
+// work.json 是首屏必读文件。源剧情里把 601 张图片以 base64 内联，
+// 让它膨胀到 43MB——微信浏览器下载/解析极慢，低端机甚至直接卡死白屏。
+// 这里在编译期把内联图片抽成独立文件，JSON 仅保留路径引用，
+// 首屏数据降到 ~0.4MB，图片改为按需加载（浏览器只请求真正显示的）。
+const INLINE_IMAGE_RE = /^data:image\/(png|jpeg|webp|gif);base64,([A-Za-z0-9+/=\s]+)$/;
+async function externalizeInlineImages(root, outDir, urlPrefix) {
+  await mkdir(outDir, { recursive: true });
+  const files = new Map(); // 文件名 -> Buffer（按内容去重）
+  const uriToUrl = new Map(); // 相同 data URI 复用同一路径
+  let refs = 0;
+  function walk(node) {
+    if (typeof node === "string") {
+      const m = INLINE_IMAGE_RE.exec(node);
+      if (!m) return node;
+      let url = uriToUrl.get(node);
+      if (!url) {
+        const ext = m[1] === "jpeg" ? "jpg" : m[1];
+        const buf = Buffer.from(m[2].replace(/\s/g, ""), "base64");
+        const name = `${createHash("md5").update(buf).digest("hex").slice(0, 16)}.${ext}`;
+        url = `${urlPrefix}/${name}`;
+        uriToUrl.set(node, url);
+        if (!files.has(name)) files.set(name, buf);
+      }
+      refs++;
+      return url;
+    }
+    if (Array.isArray(node)) {
+      node.forEach((v, i) => (node[i] = walk(v)));
+      return node;
+    }
+    if (node && typeof node === "object") {
+      for (const k of Object.keys(node)) node[k] = walk(node[k]);
+      return node;
+    }
+    return node;
+  }
+  walk(root);
+  for (const [name, buf] of files)
+    await writeFile(`${outDir}/${name}`, buf);
+  // 清理上次构建遗留、本次不再引用的生成图（只动本规则命名的文件）
+  for (const f of await readdir(outDir))
+    if (/^[a-f0-9]{16}\.(jpg|png|webp|gif)$/.test(f) && !files.has(f))
+      await unlink(`${outDir}/${f}`).catch(() => {});
+  let bytes = 0;
+  for (const buf of files.values()) bytes += buf.length;
+  return { refs, files: files.size, bytes };
+}
 const [
   mode = "validate",
   file = process.env.STORY_FILE || "stories/template/story.json",
@@ -102,6 +151,16 @@ try {
     );
   } else if (mode === "build") {
     await mkdir("public", { recursive: true });
+    // 首屏必读的 work.json 不内联图片，改为按需加载的独立文件
+    const ext = await externalizeInlineImages(
+      work,
+      "public/images/wb",
+      "/images/wb",
+    );
+    if (ext.refs)
+      console.log(
+        `  内联图片已外置: ${ext.refs} 处引用 → ${ext.files} 个文件 (${(ext.bytes / 1048576).toFixed(1)} MB)`,
+      );
     await writeFile("public/work.json", JSON.stringify(work, null, 2) + "\n");
     const blank = compileStory(
       JSON.parse(await readFile("stories/blank/story.json", "utf8")),
