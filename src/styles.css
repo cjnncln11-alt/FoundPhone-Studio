@@ -18,6 +18,15 @@
 * {
   box-sizing: border-box;
 }
+/* 锁死横向滚动：手机壳的伪元素(-4px)与横屏视频/全屏元素会撑开 body 宽度，
+   玩家在手机上斜向滑动刷视频时页面会整体右移、露出白底（截图里的白条）。
+   这里禁止横向滚动，保留纵向；深色背景兜底，即便有轻微溢出也不露白。 */
+html,
+body {
+  overflow-x: hidden;
+  max-width: 100%;
+  background: #111113;
+}
 body {
   margin: 0;
 }
