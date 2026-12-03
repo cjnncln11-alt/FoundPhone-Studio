@@ -14,7 +14,7 @@ import {
 import { Modal } from "./Editors";
 import { AppIcon } from "./Phone";
 import { registry, getApp } from "./registry";
-import { type Work } from "./schema";
+import { type Work, isImageSource } from "./schema";
 import {
   category,
   installApp,
@@ -338,9 +338,7 @@ export function AppManager({
                     <input
                       aria-label="自定义图标文字"
                       maxLength={4}
-                      value={
-                        current.icon.startsWith("data:") ? "" : current.icon
-                      }
+                      value={isImageSource(current.icon) ? "" : current.icon}
                       placeholder="使用默认图标"
                       onChange={(e) => update({ icon: e.target.value })}
                     />

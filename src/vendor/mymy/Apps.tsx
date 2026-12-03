@@ -40,6 +40,7 @@ import {
   Media,
   setMediaActive,
   requestPlay,
+  releaseMedia,
 } from "../../skins/shared";
 import { useSkinState } from "../../skinState";
 import { makeItem, type Item } from "../../schema";
@@ -392,6 +393,39 @@ export function MymyInstagram(p: SkinProps) {
     }, 90);
     return () => clearTimeout(t);
   }, [igReelOpen]);
+  // 詳情頁影片捲出可視區時自動暫停並釋放聲道：用戶手動開聲某條影片後滑走，
+  // 該影片不應繼續在背景出聲（與抖音、Reels 一致的互斥行為）。
+  // 只管理「已開聲」的影片——默認靜音的影片本就不佔聲道，交給瀏覽器 autoPlay 即可。
+  useEffect(() => {
+    if (igOpen === null) return;
+    const feed = igFeedRef.current;
+    if (!feed || typeof IntersectionObserver === "undefined") return;
+    const videos = Array.from(feed.querySelectorAll("video"));
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const en of entries) {
+          const v = en.target as HTMLVideoElement;
+          // 只處理用戶主動開過聲的影片；靜音影片保持瀏覽器原生 autoPlay，完全不碰
+          if (v.muted) return;
+          const visible = en.isIntersecting && en.intersectionRatio >= 0.6;
+          if (visible) {
+            // 回到視口：恢復互斥起播（喇叭按鈕會同步 v.muted）
+            setMediaActive(v, true);
+            if (v.paused) void requestPlay(v);
+          } else {
+            // 滑出視口：暫停並撤銷資格，杜絕背景殘留聲音
+            releaseMedia(v);
+          }
+        }
+      },
+      { threshold: [0, 0.6, 1] },
+    );
+    videos.forEach((v) => io.observe(v));
+    return () => {
+      io.disconnect();
+      videos.forEach((v) => releaseMedia(v));
+    };
+  }, [igOpen, igReelOpen]);
   // 進入 Reels 取消靜音並播放（進入與滑動都是使用者手勢，容許有聲播放）；
   // 走互斥入口，搶佔時停掉抖音等其它 App 的媒體，避免多條影片同時出聲。
   useEffect(() => {
