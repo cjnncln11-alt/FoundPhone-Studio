@@ -35,7 +35,12 @@ import {
   VolumeX,
 } from "lucide-react";
 import type { SkinProps } from "../../AppSkins";
-import { Avatar, Media } from "../../skins/shared";
+import {
+  Avatar,
+  Media,
+  setMediaActive,
+  requestPlay,
+} from "../../skins/shared";
 import { useSkinState } from "../../skinState";
 import { makeItem, type Item } from "../../schema";
 import { IG_POSTS } from "./igPosts";
@@ -356,8 +361,10 @@ export function MymyInstagram(p: SkinProps) {
     [igSaved, setIgSaved] = useState<string[]>([]),
     [igLikedPop, setIgLikedPop] = useState<number | null>(null),
     [igReelOpen, setIgReelOpen] = useState<number | null>(null),
-    // 每個 feed 影片的靜音狀態；預設 undefined = 有聲音
+    // 每個 feed 影片的靜音狀態；默認靜音（與真實 Ins 一致），只有用戶點喇叭才出聲
     [igMuted, setIgMuted] = useState<Record<number, boolean>>({});
+  // undefined 視為靜音；只有明確設為 false 才代表用戶主動開了聲音
+  const igIsMuted = (n: number) => igMuted[n] !== false;
   const igFeedRef = useRef<HTMLDivElement | null>(null);
   const igSwipeX = useRef<number | null>(null);
   const igReelTouchY = useRef<number | null>(null);
@@ -385,15 +392,29 @@ export function MymyInstagram(p: SkinProps) {
     }, 90);
     return () => clearTimeout(t);
   }, [igReelOpen]);
-  // 進入 Reels 後取消靜音並播放（進入與滑動都是使用者手勢，容許有聲播放）
+  // 進入 Reels 取消靜音並播放（進入與滑動都是使用者手勢，容許有聲播放）；
+  // 走互斥入口，搶佔時停掉抖音等其它 App 的媒體，避免多條影片同時出聲。
   useEffect(() => {
     if (igReelOpen === null) return;
     const v = igReelVideo.current;
     if (!v) return;
     v.muted = false;
-    const t = setTimeout(() => { v.play().catch(() => {}); }, 30);
-    return () => clearTimeout(t);
+    setMediaActive(v, true);
+    const t = setTimeout(() => { void requestPlay(v); }, 30);
+    return () => {
+      clearTimeout(t);
+      setMediaActive(v, false);
+    };
   }, [igReelOpen]);
+  // 離開 Ins 時停掉所有影片並註銷，避免聲音殘留或與其它 App 串音
+  useEffect(
+    () => () => {
+      const feedVideos = igFeedRef.current?.querySelectorAll("video") ?? [];
+      feedVideos.forEach((v) => setMediaActive(v as HTMLVideoElement, false));
+      if (igReelVideo.current) setMediaActive(igReelVideo.current, false);
+    },
+    [],
+  );
   const posts = p.items.filter(
       (i) => i.folder !== "私信" && i.meta.story !== "true",
     ),
@@ -645,16 +666,18 @@ export function MymyInstagram(p: SkinProps) {
                         src={g.video}
                         poster={g.img}
                         autoPlay
-                        muted={!!igMuted[n]}
+                        muted={igIsMuted(n)}
                         loop
                         playsInline
                         preload="auto"
                         onCanPlay={(e) => {
                           const v = e.currentTarget;
-                          // 預設有聲播放；若瀏覽器因自動播放策略阻止且有使用者互動，解靜音後重播
-                          if (!igMuted[n]) {
+                          setMediaActive(v, true);
+                          // 默認靜音自動播放（不與其它 App 搶聲道）；
+                          // 只有用戶點喇叭主動開聲才走互斥搶佔，停掉抖音等其它媒體。
+                          if (!igIsMuted(n)) {
                             v.muted = false;
-                            v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
+                            void requestPlay(v);
                           }
                         }}
                       />
@@ -669,17 +692,21 @@ export function MymyInstagram(p: SkinProps) {
                     {isVideo && (
                       <button
                         className="igd-sound-btn"
-                        aria-label={igMuted[n] ? "開啟聲音" : "靜音"}
+                        aria-label={igIsMuted(n) ? "開啟聲音" : "靜音"}
                         onClick={(e) => {
                           e.stopPropagation();
                           const media = e.currentTarget.closest(".igd-media");
                           const v = media?.querySelector("video") as HTMLVideoElement | null;
-                          const nextMuted = !igMuted[n];
-                          if (v) { v.muted = nextMuted; if (!nextMuted) v.play().catch(() => {}); }
+                          const nextMuted = !igIsMuted(n);
+                          if (v) {
+                            v.muted = nextMuted;
+                            if (nextMuted) setMediaActive(v, false);
+                            else { setMediaActive(v, true); void requestPlay(v); }
+                          }
                           setIgMuted({ ...igMuted, [n]: nextMuted });
                         }}
                       >
-                        {igMuted[n] ? <VolumeX size={16} /> : <Volume2 size={16} />}
+                        {igIsMuted(n) ? <VolumeX size={16} /> : <Volume2 size={16} />}
                       </button>
                     )}
                     {igLikedPop === n && <Heart className="mymy-heart-pop" fill="white" onAnimationEnd={() => setIgLikedPop(null)} />}
