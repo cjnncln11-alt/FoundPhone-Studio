@@ -42,7 +42,7 @@ import {
   Lock,
 } from "lucide-react";
 import { motion } from "motion/react";
-import type { Work } from "./schema";
+import { isImageSource, type Work } from "./schema";
 import { ChatBridgeContext } from "./chatBridge";
 import { useNowPlaying } from "./nowPlaying";
 export const KeyboardContext = createContext<(open: boolean) => void>(() => {});
@@ -273,7 +273,7 @@ export function DeviceLock({
     <motion.div
       className={"lock-screen device-lock " + (pinOpen ? "pin-open" : "")}
       style={
-        (work.phone.lockWallpaper || "").startsWith("data:image/")
+        isImageSource(work.phone.lockWallpaper)
           ? {
               backgroundImage: `url(${work.phone.lockWallpaper})`,
               backgroundSize: "cover",

@@ -75,6 +75,7 @@ import {
   initialRuntime,
   makeItem,
   safeMedia,
+  isImageSource,
   type Work,
   type Item,
   type Runtime,
@@ -645,9 +646,9 @@ function PhoneRuntime({
       >
       <KeyboardContext.Provider value={setKeyboard}>
         <div
-          className={`phone-screen wallpaper-${work.phone.wallpaper.startsWith("data:image/") ? "image" : work.phone.wallpaper} ${locked ? "is-locked" : ""} ${app ? "in-app" : ""} ${keyboard ? "keyboard-open" : ""}`}
+          className={`phone-screen wallpaper-${isImageSource(work.phone.wallpaper) ? "image" : work.phone.wallpaper} ${locked ? "is-locked" : ""} ${app ? "in-app" : ""} ${keyboard ? "keyboard-open" : ""}`}
           style={
-            work.phone.wallpaper.startsWith("data:image/")
+            isImageSource(work.phone.wallpaper)
               ? ({
                   backgroundImage: `url(${work.phone.wallpaper})`,
                   backgroundSize: "cover",

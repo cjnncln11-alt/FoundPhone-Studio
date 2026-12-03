@@ -228,6 +228,17 @@ export function asset(value: string): string {
 }
 
 /**
+ * 判断一个值是否为「图片来源」：内嵌 data URI、本地图片路径（/images/ 或 ./images/）都算。
+ * 壁纸等从「内嵌图片 → 外置文件」迁移过来的字段用它判定，避免只认 data: 导致回退默认图。
+ */
+export function isImageSource(value: unknown): boolean {
+  return (
+    typeof value === "string" &&
+    (/^data:image\//.test(value) || /^(\.?\/)?images\//.test(value))
+  );
+}
+
+/**
  * 递归把作品数据里所有以 / 开头的本地媒体路径转成 ./ 相对路径，
  * 让同一份产物在域名根路径和子路径（GitHub Pages /<repo>/）下都能加载。
  * 只处理字符串值，原地修改，不改动数字/布尔等其它字段。
